@@ -120,11 +120,22 @@ function inspectPage({ pageIndex, viewport }) {
   texts.forEach(t => { if (!contains(svgRect, tRect.get(t), 2)) add('error', 'はみ出し', `文字 ${label(t)} が図（viewBox）の外にはみ出す`); });
 
   // ノードの中の文字は形の内側に収める（.name は丸の下に置く名前ラベルなので除く）
+  // 枠との余白は viewBox の 2 単位以上を求める（線の太さ分を除いて、文字が枠に触れて見えないように）
+  const gap = 2 * scale;
   for (const [n, s] of nodeShape) {
     const sr = s.getBoundingClientRect();
+    const round = s.tagName === 'circle' || s.tagName === 'ellipse';
     n.querySelectorAll(':scope > text:not(.name), :scope > g > text:not(.name)').forEach(t => {
       if (!tRect.has(t)) return;
-      if (!contains(sr, tight(t), 1)) add('error', 'はみ出し', `文字 ${label(t)} がノード ${n.dataset.block || ''} の枠からはみ出す`);
+      const r = tight(t);
+      if (round) {
+        // 丸の中の文字は、文字の四隅が丸の内側にあるか
+        const cx = (sr.left + sr.right) / 2, cy = (sr.top + sr.bottom) / 2, rx = sr.width / 2, ry = sr.height / 2;
+        const far = Math.max(...[[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].map(([x, y]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2));
+        if (far > 1.02) add('error', 'はみ出し', `文字 ${label(t)} が丸 ${n.dataset.block || ''} の縁からはみ出す`);
+        else if (far > 0.85) add('warn', '余白', `文字 ${label(t)} が丸 ${n.dataset.block || ''} の縁に近すぎる（丸を大きくするか言葉を短く）`);
+      } else if (!contains(sr, r, 1)) add('error', 'はみ出し', `文字 ${label(t)} がノード ${n.dataset.block || ''} の枠からはみ出す`);
+      else if (!contains(shrink(sr, gap + 1), r, 0)) add('warn', '余白', `文字 ${label(t)} がノード ${n.dataset.block || ''} の枠に近すぎる（枠を広げるか言葉を短く）`);
     });
   }
   // ノードに属さない文字（矢印ラベルなど）が別のノードの枠にかかる
@@ -160,8 +171,17 @@ function inspectPage({ pageIndex, viewport }) {
     return pts;
   };
   const crossed = new Set();
+  const samples = new Map(arrows.map(a => [a, sample(a)]));
+  const chipCircles = chips.map(c => { const r = c.getBoundingClientRect(); return { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, r: r.width / 2 + 1 }; });
   arrows.forEach(a => {
-    const pts = sample(a);
+    const pts = samples.get(a);
+    // 線が見える長さ：チップに隠れる部分と、先端の三角（約 12 単位）を除く
+    if (pts.length > 1) {
+      const step = pts.length > 1 ? Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) : 0;
+      const hasHead = a.getAttribute('marker-end') || a.getAttribute('marker-start');
+      const shown = pts.filter(p => (!hasHead || p.d < p.len - 12) && !chipCircles.some(c => Math.hypot(p.x - c.x, p.y - c.y) < c.r)).length * step / scale;
+      if (shown < 16) add('warn', '矢印の長さ', `矢印の線が ${shown.toFixed(0)} 単位しか見えない（チップと先端で隠れる。ノードを離すか、チップを外してキャプションで言う）`);
+    }
     texts.forEach(t => {
       const r = tight(t);
       if (pts.some(p => inside(p, r))) add('error', '重なり', `矢印の線が文字 ${label(t)} を横切る`);
@@ -177,6 +197,18 @@ function inspectPage({ pageIndex, viewport }) {
       }
     }
   });
+
+  // 矢印どうしの交差（端どうしが同じノードに着くところは除く）
+  const segs = a => { const p = samples.get(a); const out = []; for (let i = 1; i < p.length; i++) if (p[i].d > 6 * scale && p[i].d < p[i].len - 6 * scale) out.push([p[i - 1], p[i]]); return out; };
+  const cross = ([p, q], [r, s2]) => {
+    const d = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    return d(p, q, r) * d(p, q, s2) < 0 && d(r, s2, p) * d(r, s2, q) < 0;
+  };
+  const visibleArrows = arrows.filter(a => !isDim(a));
+  for (let i = 0; i < visibleArrows.length; i++) for (let j = i + 1; j < visibleArrows.length; j++) {
+    const A = segs(visibleArrows[i]), B = segs(visibleArrows[j]);
+    if (A.some(x => B.some(y => cross(x, y)))) add('warn', '矢印の交差', '矢印どうしが交差する（席の並びを変えるか、交差しない経路にする）');
+  }
 
   // コントラスト（薄めた要素は対象外）
   texts.filter(t => !isDim(t)).forEach(t => {
@@ -228,14 +260,58 @@ function inspectBook() {
   if (!document.querySelector('section.page[data-overview]')) add('warn', 'ミニマップ', 'data-overview（全体の地図）のページがない');
 
   // viewBox を全ページでそろえる（表現を切り替えるページ data-switch は除く）
+  // 空席を切り落とすため、上下だけを詰めた viewBox は許す（x と幅が同じで、基準の範囲に収まる）。縮尺が変わる左右の切り落としは許さない
   const vb = pages.map(p => p.querySelector('svg.fig')?.getAttribute('viewBox') || null);
-  const base = vb.find((v, k) => v && !pages[k].hasAttribute('data-switch'));
+  const ovPage = pages.findIndex(p => p.hasAttribute('data-overview') && !p.hasAttribute('data-switch'));
+  const base = (ovPage >= 0 && vb[ovPage]) || vb.find((v, k) => v && !pages[k].hasAttribute('data-switch'));
+  const num = v => v.trim().split(/[\s,]+/).map(Number);
   vb.forEach((v, k) => {
-    if (!v) add('error', 'viewBox', 'svg.fig に viewBox がない', k + 1);
-    else if (!pages[k].hasAttribute('data-switch') && v !== base) add('error', 'viewBox', `viewBox "${v}" が他のページ "${base}" と違う（座標をそろえる。別の見方なら data-switch）`, k + 1);
+    if (!v) { add('error', 'viewBox', 'svg.fig に viewBox がない', k + 1); return; }
+    if (pages[k].hasAttribute('data-switch') || v === base) return;
+    const [x, y, w, h] = num(v), [bx, by, bw, bh] = num(base);
+    const cropped = x === bx && w === bw && y >= by && y + h <= by + bh;
+    if (!cropped) add('error', 'viewBox', `viewBox "${v}" が基準 "${base}" と違う（座標をそろえる。空席の切り落としは上下だけ。別の見方なら data-switch）`, k + 1);
   });
   const sw = pages.filter(p => p.hasAttribute('data-switch')).length;
   if (sw > 2) add('warn', '表現の切り替え', `data-switch のページが ${sw} 枚（1冊に1〜2ページまで）`);
+
+  // テンプレートの版
+  const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
+  if (ver < 3) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 3）。template.html から写し直す`);
+
+  // 文の規則（SKILL.md「文の規則」）。見出し・キャプション・注を読む
+  const sentences = el => {
+    const items = el.matches('ul, ol') ? [...el.querySelectorAll('li')] : [el];
+    return items.flatMap(i => (i.textContent.replace(/\s+/g, '').match(/[^。！？!?]+[。！？!?]?/g) || []));
+  };
+  const terms = (document.querySelector('meta[name="ehon-terms"]')?.content || '').split(';').map(x => x.trim()).filter(Boolean).map(x => {
+    const [main, alts = ''] = x.split(':'); return { main: main.trim(), alts: alts.split(',').map(a => a.trim()).filter(Boolean) };
+  });
+  const NEG2 = [/なければ[^。]*(ない|ません)/, /ないわけでは(ない|ありません)/, /ないとは限ら(ない|ません)/, /ないことは(ない|ありません)/, /なくは(ない|ありません)/, /ないでは(いられ|すま)/];
+  const PASSIVE = /(が|は)(行われ|行なわれ|なされ|実施され|実行され|確認され|処理され)/;
+  const DEICTIC = /^(これ|それ|あれ|この|その|あの|ここ|そこ|こう|そう|こちら|そちら)/;
+  pages.forEach((p, k) => {
+    const pg = k + 1;
+    const h2 = p.querySelector(':scope > h2');
+    if (h2) {
+      const t = h2.textContent.replace(/\s+/g, '');
+      if (t.length > 24) add('warn', '文の規則', `見出しが ${t.length} 字（1メッセージを24字程度まで）`, pg);
+      if (DEICTIC.test(t)) add('warn', '文の規則', `見出しが指示語で始まる「${t.slice(0, 12)}」（ページをめくると何を指すかわからない）`, pg);
+    }
+    p.querySelectorAll(':scope > .caption, :scope > .note').forEach((el, idx) => {
+      const ss = sentences(el);
+      ss.forEach((x, j) => {
+        const body = x.replace(/[「」『』（）()]/g, '');
+        if (el.classList.contains('caption') && body.length > 40) add('warn', '文の規則', `一文が ${body.length} 字「${x.slice(0, 14)}…」（40字程度までに分ける）`, pg);
+        if (NEG2.some(r => r.test(x))) add('warn', '文の規則', `二重否定「${x.slice(0, 20)}」（「〜のときだけ〜できる」のように肯定で書く）`, pg);
+        if (PASSIVE.test(x)) add('warn', '文の規則', `主語が見えない受け身「${x.match(PASSIVE)[0]}」（誰がするかを主語にする）`, pg);
+        if (/\d+(\.\d+)?\s*[%％]/.test(x)) add('warn', '文の規則', `割合「${x.match(/\d+(\.\d+)?\s*[%％]/)[0]}」（「100件に3件」のように数で書く。原文の表記を残すなら併記）`, pg);
+        if (idx === 0 && j === 0 && el.classList.contains('caption') && DEICTIC.test(x)) add('warn', '文の規則', `キャプションが指示語で始まる「${x.slice(0, 12)}」（そのページだけで読める文にする）`, pg);
+      });
+    });
+    const text = [...p.querySelectorAll(':scope > h2, :scope > .caption, :scope > .note, svg.fig text')].map(e => e.textContent).join(' ');
+    terms.forEach(({ main, alts }) => alts.forEach(a => { if (text.includes(a)) add('warn', '用語の固定', `「${a}」がある（「${main}」に統一する）`, pg); }));
+  });
 
   // 原文との対応（表紙以外）。忠実性を後から確かめられるようにする
   pages.forEach((p, k) => {
@@ -260,8 +336,9 @@ function inspectBook() {
   // 形が意味を表しているか：四角・丸だけのページ（抽象ページ data-abstract と data-switch を除く）
   pages.forEach((p, k) => {
     if (p.hasAttribute('data-abstract') || p.hasAttribute('data-switch')) return;
-    const ns = [...p.querySelectorAll('svg.fig .node')];
-    if (ns.length >= 2 && !ns.some(n => n.querySelector(':scope > use, :scope > path'))) add('warn', '形＝意味', 'ノードが四角・丸だけ（言葉の意味を表す形を使う。描ける形がない抽象語だけなら理由を報告に書く。抽象ページなら data-abstract）', k + 1);
+    // 工程・区分の箱（.step）は四角が正しいので数えない
+    const ns = [...p.querySelectorAll('svg.fig .node:not(.step)')];
+    if (ns.length >= 2 && !ns.some(n => n.querySelector(':scope > use, :scope > path'))) add('warn', '形＝意味', 'ノードが四角・丸だけ（言葉の意味を表す形を使う。工程・区分の箱なら .step、描ける形がない抽象語だけなら理由を報告に書く。抽象ページなら data-abstract）', k + 1);
   });
   // 存在しない形の参照
   document.querySelectorAll('svg.fig use').forEach(u => {

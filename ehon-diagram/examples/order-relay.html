@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ehon-template" content="3">
 <title>注文は3人のリレーで届く</title>
+<meta name="ehon-terms" content="注文書:注文票,発注書; 倉庫:物流センター; 荷物:配送物">
 <meta name="claude:search" content="ネット通販の注文が届くまでを、8ページのページめくり式の絵本図解にしたサンプル。前へ・次へのボタンや矢印キーでめくり、人・お店・倉庫の形と矢印で注文書と荷物の流れを追う。具体的な場面から全体の地図、ズームイン、抽象化、別の例への当てはめへと進むストーリーボード型の図解。">
 <!--
   ehon-diagram テンプレート
@@ -33,7 +35,9 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--fg); }
   body { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; line-height: 1.6; }
-  header.book-head { max-width: 760px; margin: 0 auto; padding: 12px 16px 0; color: var(--muted); font-size: 13px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  /* ミニマップの有無でページの高さが変わらないよう、ヘッダーの高さを固定する */
+  header.book-head { max-width: 760px; margin: 0 auto; padding: 12px 16px 0; color: var(--muted); font-size: 13px; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; min-height: 64px; }
+  header.book-head .reader { flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
   main#book { max-width: 760px; margin: 0 auto; padding: 8px 16px 96px; }
 
   section.page { display: none; }
@@ -46,12 +50,18 @@
   svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 11px; }
   svg.fig text.label { fill: var(--muted); }
 
-  /* 色クラス：形の枠と文字 */
+  /* 運ぶ物のアイコンとチップの既定の色（色クラスで上書きする） */
+  svg.fig .icon, svg.fig .chip > circle { stroke: var(--line); }
+
+  /* 色クラス：形の枠と線。text に付けたときは文字の色になる */
   svg.fig .hero { stroke: var(--hero); } svg.fig .hero.fill { fill: var(--hero-bg); }
   svg.fig .ext  { stroke: var(--ext); }  svg.fig .ext.fill  { fill: var(--ext-bg); }
   svg.fig .bad  { stroke: var(--bad); }  svg.fig .bad.fill  { fill: var(--bad-bg); }
   svg.fig .good { stroke: var(--good); } svg.fig .good.fill { fill: var(--good-bg); }
   svg.fig .supp { stroke: var(--supp); stroke-dasharray: 4 3; } svg.fig .supp.fill { fill: var(--supp-bg); }
+  svg.fig text:is(.hero, .ext, .bad, .good, .supp) { stroke: none; stroke-dasharray: none; }
+  svg.fig text.hero { fill: var(--hero); } svg.fig text.ext { fill: var(--ext); } svg.fig text.bad { fill: var(--bad); }
+  svg.fig text.good { fill: var(--good); } svg.fig text.supp { fill: var(--supp); }
   svg.fig .node > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   svg.fig .node > :is(rect, circle, ellipse, polygon, path, use):not(.fill) { fill: var(--bg); }
   svg.fig use:not(.fill) { fill: var(--bg); }
@@ -62,6 +72,7 @@
   svg.fig .arrow { fill: none; stroke: var(--line); stroke-width: 2; }
   svg.fig .arrow.hero { stroke: var(--hero); } svg.fig .arrow.bad { stroke: var(--bad); }
   svg.fig .arrow.good { stroke: var(--good); } svg.fig .arrow.ext { stroke: var(--ext); }
+  svg.fig .arrow.supp { stroke: var(--supp); }
   svg.fig .icon { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   svg.fig .chip > circle { fill: var(--bg); stroke-width: 1.6; }
 
@@ -78,7 +89,8 @@
   .src { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
 
   /* ミニマップ（「今ここ」） */
-  .minimap { width: 120px; flex: none; }
+  .minimap { width: 96px; flex: none; }
+  .minimap[hidden] { display: block; visibility: hidden; }
   .minimap svg.fig { width: 100%; height: auto; display: block; margin: 0; }
   .minimap text, .minimap .chip, .minimap .icon, .minimap .label { display: none; }
   .minimap .node > :is(rect, circle, ellipse, polygon, path, use) { opacity: .35; }
@@ -130,6 +142,8 @@
     <symbol id="s-warning" viewBox="0 0 64 64"><path d="M32,6 L60,56 H4 Z"/><path class="ln" d="M32,24 V40 M32,47 V48"/></symbol>
     <symbol id="s-gear" viewBox="0 0 64 64"><path d="M28,4 H36 L38,12 L45,15 L52,10 L58,16 L53,23 L56,30 L62,32 V36 L56,38 L53,45 L58,52 L52,58 L45,53 L38,56 L36,62 H28 L26,56 L19,53 L12,58 L6,52 L11,45 L8,38 L2,36 V32 L8,30 L11,23 L6,16 L12,10 L19,15 L26,12 Z" transform="translate(0,-1)"/><circle class="ln" cx="32" cy="33" r="9"/></symbol>
     <symbol id="s-decision" viewBox="0 0 64 64"><path d="M32,4 L60,32 L32,60 L4,32 Z"/></symbol>
+    <marker id="ah-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ext)"/></marker>
+    <marker id="ah-supp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--supp)"/></marker>
     <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--good)"/></marker>
   </defs>
 </svg>
@@ -151,7 +165,7 @@
 
   <section class="page" data-role="登場人物" data-source="第1章 用語">
     <p class="kicker">登場人物</p>
-    <h2>この3人を覚えておく</h2>
+    <h2>お客さん・お店・倉庫の3人を覚える</h2>
     <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="人の形のお客さん、店の形のお店、倉庫の形の倉庫">
       <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g><g class="node" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text></g>
     </svg>
