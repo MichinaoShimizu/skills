@@ -45,7 +45,8 @@
   section.page > h2 { font-size: 20px; margin: 8px 0 4px; line-height: 1.4; }
   section.page > .kicker { font-size: 12px; color: var(--muted); margin: 0; }
 
-  svg.fig { display: block; width: 100%; max-width: 560px; height: auto; margin: 8px auto; overflow: visible; }
+  /* 縦長の図でもキャプションが図のそばに来るよう、高さにも上限を置く */
+  svg.fig { display: block; width: 100%; max-width: 560px; max-height: 62vh; height: auto; margin: 8px auto; overflow: visible; }
   svg.fig text { fill: var(--fg); font-size: 13px; }
   svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 11px; }
   svg.fig text.label { fill: var(--muted); }
@@ -91,7 +92,8 @@
   /* ミニマップ（「今ここ」） */
   .minimap { width: 96px; flex: none; }
   .minimap[hidden] { display: block; visibility: hidden; }
-  .minimap svg.fig { width: 100%; height: auto; display: block; margin: 0; }
+  .minimap::after { content: "いまの場所"; display: block; font-size: 10px; text-align: center; color: var(--muted); }
+  .minimap svg.fig { width: 100%; height: auto; max-height: 56px; display: block; margin: 0; }
   .minimap text, .minimap .chip, .minimap .icon, .minimap .label { display: none; }
   .minimap .node > :is(rect, circle, ellipse, polygon, path, use) { opacity: .35; }
   .minimap .node.here > :is(rect, circle, ellipse, polygon, path, use) { opacity: 1; stroke-width: 6; }
@@ -141,6 +143,7 @@
     <symbol id="s-door" viewBox="0 0 64 64"><rect x="16" y="6" width="32" height="52" rx="2"/><path class="ln" d="M39,32 H42 M8,58 H56"/></symbol>
     <symbol id="s-warning" viewBox="0 0 64 64"><path d="M32,6 L60,56 H4 Z"/><path class="ln" d="M32,24 V40 M32,47 V48"/></symbol>
     <symbol id="s-gear" viewBox="0 0 64 64"><path d="M28,4 H36 L38,12 L45,15 L52,10 L58,16 L53,23 L56,30 L62,32 V36 L56,38 L53,45 L58,52 L52,58 L45,53 L38,56 L36,62 H28 L26,56 L19,53 L12,58 L6,52 L11,45 L8,38 L2,36 V32 L8,30 L11,23 L6,16 L12,10 L19,15 L26,12 Z" transform="translate(0,-1)"/><circle class="ln" cx="32" cy="33" r="9"/></symbol>
+    <symbol id="s-agent" viewBox="0 0 64 64"><rect x="12" y="18" width="40" height="34" rx="8"/><path class="ln" d="M32,18 V9 M24,32 V36 M40,32 V36 M25,44 H39 M12,33 H6 M52,33 H58"/><circle class="ln" cx="32" cy="7" r="2.5"/></symbol>
     <symbol id="s-decision" viewBox="0 0 64 64"><path d="M32,4 L60,32 L32,60 L4,32 Z"/></symbol>
     <marker id="ah-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ext)"/></marker>
     <marker id="ah-supp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--supp)"/></marker>

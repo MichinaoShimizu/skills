@@ -210,6 +210,30 @@ function inspectPage({ pageIndex, viewport }) {
     if (A.some(x => B.some(y => cross(x, y)))) add('warn', '矢印の交差', '矢印どうしが交差する（席の並びを変えるか、交差しない経路にする）');
   }
 
+  // 薄めたノードに要点を書いていないか（名前以外の文字は読めない）
+  fig.querySelectorAll('.node.dim').forEach(n => {
+    const extra = [...n.querySelectorAll('text')].slice(1).filter(t => t.textContent.trim());
+    if (extra.length) add('warn', '薄める', `薄めたノード ${n.dataset.block || ''} の中に ${label(extra[0])} がある（要点なら薄めない場所に移す）`);
+  });
+  // 矢印の端が四角・丸の内側から出ていないか（use の形は外枠と輪郭がずれるので除く）
+  arrows.forEach(a => {
+    const p = samples.get(a); if (!p || p.length < 2) return;
+    [p[0], p[p.length - 1]].forEach(e => {
+      for (const [n, s] of nodeShape) {
+        if (s.tagName === 'use' || s.tagName === 'path') continue;
+        if (inside(e, shrink(s.getBoundingClientRect(), 3))) add('warn', '矢印の経路', `矢印の端がノード ${n.dataset.block || label(n)} の内側にある（枠の外から出す）`);
+      }
+    });
+  });
+  // 矢印のラベルが、矢印よりノードの近くにないか（別の物の名前に読める）
+  const distRect = (x, y, r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+  texts.filter(t => t.classList.contains('label')).forEach(t => {
+    const r = tight(t), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const dA = Math.min(Infinity, ...[...samples.values()].flat().map(p => Math.hypot(p.x - cx, p.y - cy) - (r.bottom - r.top) / 2));
+    const dN = Math.min(Infinity, ...[...nodeShape.values()].map(s => distRect(cx, cy, s.getBoundingClientRect())));
+    if (arrows.length && dN + 2 * scale < dA) add('warn', 'ラベルの位置', `ラベル ${label(t)} が矢印より形の近くにある（形の名前に読める。矢印のそばに寄せる）`);
+  });
+
   // コントラスト（薄めた要素は対象外）
   texts.filter(t => !isDim(t)).forEach(t => {
     const fg = toRGB(getComputedStyle(t).fill);
@@ -275,14 +299,42 @@ function inspectBook() {
   const sw = pages.filter(p => p.hasAttribute('data-switch')).length;
   if (sw > 2) add('warn', '表現の切り替え', `data-switch のページが ${sw} 枚（1冊に1〜2ページまで）`);
 
+  // ズームインの図が、全体の地図に強調を付けただけになっていないか（中身を図にする）
+  const ovIdx = pages.findIndex(p => p.hasAttribute('data-overview'));
+  const figWords = p => new Set([...p.querySelectorAll('svg.fig text')].map(t => t.textContent.replace(/\s+/g, '')).filter(Boolean));
+  const figShapes = p => p.querySelectorAll('svg.fig .node, svg.fig .chip, svg.fig .arrow').length;
+  if (ovIdx >= 0) {
+    const ovW = figWords(pages[ovIdx]), ovN = figShapes(pages[ovIdx]);
+    pages.forEach((p, k) => {
+      if (!p.dataset.map) return;
+      const w = [...figWords(p)].filter(x => !ovW.has(x));
+      if (w.length === 0 && figShapes(p) <= ovN) add('warn', 'ズームインの中身', '図が全体の地図に強調を付けただけ（そのブロックの中身・条件・内訳を図に足す。文字はキャプションと注にしかない）', k + 1);
+      const ems = [...p.querySelectorAll('svg.fig .node.em[data-block]')].map(n => n.dataset.block);
+      if (ems.length && !ems.includes(p.dataset.map)) add('warn', 'ミニマップ', `data-map="${p.dataset.map}" と図の強調（${ems.join(',')}）が違う`, k + 1);
+    });
+  }
+
   // テンプレートの版
   const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
   if (ver < 3) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 3）。template.html から写し直す`);
 
   // 文の規則（SKILL.md「文の規則」）。見出し・キャプション・注を読む
+  // かぎかっこの中の「？」「。」では文を切らない（引用した問いなど）
+  const splitSentences = raw => {
+    const t = raw.replace(/\s+/g, '');
+    const out = []; let cur = '', depth = 0;
+    for (const ch of t) {
+      cur += ch;
+      if ('「『（('.includes(ch)) depth++;
+      else if ('」』）)'.includes(ch)) depth = Math.max(0, depth - 1);
+      else if (depth === 0 && '。！？!?'.includes(ch)) { out.push(cur); cur = ''; }
+    }
+    if (cur.trim()) out.push(cur);
+    return out;
+  };
   const sentences = el => {
     const items = el.matches('ul, ol') ? [...el.querySelectorAll('li')] : [el];
-    return items.flatMap(i => (i.textContent.replace(/\s+/g, '').match(/[^。！？!?]+[。！？!?]?/g) || []));
+    return items.flatMap(i => splitSentences(i.textContent));
   };
   const terms = (document.querySelector('meta[name="ehon-terms"]')?.content || '').split(';').map(x => x.trim()).filter(Boolean).map(x => {
     const [main, alts = ''] = x.split(':'); return { main: main.trim(), alts: alts.split(',').map(a => a.trim()).filter(Boolean) };
@@ -298,11 +350,13 @@ function inspectBook() {
       if (t.length > 24) add('warn', '文の規則', `見出しが ${t.length} 字（1メッセージを24字程度まで）`, pg);
       if (DEICTIC.test(t)) add('warn', '文の規則', `見出しが指示語で始まる「${t.slice(0, 12)}」（ページをめくると何を指すかわからない）`, pg);
     }
+    const notes = p.querySelectorAll(':scope > .note');
+    if (notes.length > 2) add('warn', '注の数', `注が ${notes.length} つ（1ページ2つまで。行動に使う条件はキャプションか図へ）`, pg);
     p.querySelectorAll(':scope > .caption, :scope > .note').forEach((el, idx) => {
       const ss = sentences(el);
       ss.forEach((x, j) => {
         const body = x.replace(/[「」『』（）()]/g, '');
-        if (el.classList.contains('caption') && body.length > 40) add('warn', '文の規則', `一文が ${body.length} 字「${x.slice(0, 14)}…」（40字程度までに分ける）`, pg);
+        if (body.length > 40) add('warn', '文の規則', `一文が ${body.length} 字「${x.slice(0, 14)}…」（40字程度までに分ける）`, pg);
         if (NEG2.some(r => r.test(x))) add('warn', '文の規則', `二重否定「${x.slice(0, 20)}」（「〜のときだけ〜できる」のように肯定で書く）`, pg);
         if (PASSIVE.test(x)) add('warn', '文の規則', `主語が見えない受け身「${x.match(PASSIVE)[0]}」（誰がするかを主語にする）`, pg);
         if (/\d+(\.\d+)?\s*[%％]/.test(x)) add('warn', '文の規則', `割合「${x.match(/\d+(\.\d+)?\s*[%％]/)[0]}」（「100件に3件」のように数で書く。原文の表記を残すなら併記）`, pg);
@@ -310,7 +364,12 @@ function inspectBook() {
       });
     });
     const text = [...p.querySelectorAll(':scope > h2, :scope > .caption, :scope > .note, svg.fig text')].map(e => e.textContent).join(' ');
-    terms.forEach(({ main, alts }) => alts.forEach(a => { if (text.includes(a)) add('warn', '用語の固定', `「${a}」がある（「${main}」に統一する）`, pg); }));
+    // 具体ページ（data-concrete）は固有の呼び名を使うので除く。漢字・カタカナの続く語（「反対意見」の「意見」）の一部は数えない
+    if (!p.hasAttribute('data-concrete')) terms.forEach(({ main, alts }) => alts.forEach(a => {
+      const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(?<![\\p{Script=Han}\\p{Script=Katakana}ー])${esc}(?![\\p{Script=Han}\\p{Script=Katakana}ー])`, 'u');
+      if (re.test(text)) add('warn', '用語の固定', `「${a}」がある（「${main}」に統一する）`, pg);
+    }));
   });
 
   // 原文との対応（表紙以外）。忠実性を後から確かめられるようにする
@@ -416,6 +475,8 @@ try {
       const iss = await page.evaluate(inspectPage, { pageIndex: k, viewport: vp.name });
       iss.forEach(x => all.push({ ...x, page: k + 1, where }));
       const shot = join(outDir, `p${String(k + 1).padStart(2, '0')}-${vp.name}-${theme}.png`);
+      // 固定のページ送りが本文の末尾を隠さないよう、撮るときだけ流れの中に置く
+      await page.addStyleTag({ content: 'nav.pager{position:static!important}' });
       await page.screenshot({ path: shot, fullPage: true });
       shots.push(shot);
     }
