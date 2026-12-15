@@ -101,7 +101,7 @@ function inspectPage({ pageIndex, viewport }) {
   const tight = t => { const r = tRect.get(t); const v = Math.min(3, r.height * 0.18); return { left: r.left + 0.5, right: r.right - 0.5, top: r.top + v, bottom: r.bottom - v }; };
 
   const nodes = [...fig.querySelectorAll('.node')].filter(visible);
-  const shapeOf = n => n.querySelector(':scope > rect, :scope > circle, :scope > ellipse, :scope > polygon, :scope > path');
+  const shapeOf = n => n.querySelector(':scope > use, :scope > rect, :scope > circle, :scope > ellipse, :scope > polygon, :scope > path');
   const nodeShape = new Map(nodes.map(n => [n, shapeOf(n)]).filter(([, s]) => s));
   const chips = [...fig.querySelectorAll('.chip')].filter(visible);
   const arrows = [...fig.querySelectorAll('.arrow')].filter(visible).filter(a => typeof a.getTotalLength === 'function');
@@ -247,12 +247,40 @@ function inspectBook() {
   pages.forEach((p, k) => {
     if (p.hasAttribute('data-switch')) return;
     p.querySelectorAll('svg.fig [data-block]').forEach(n => {
-      const s = n.querySelector(':scope > rect, :scope > circle, :scope > ellipse, :scope > polygon');
+      const s = n.querySelector(':scope > use, :scope > rect, :scope > circle, :scope > ellipse, :scope > polygon');
       if (!s) return;
+      // 外枠（位置と大きさ）だけを比べる。形（use の href）は段階的抽象化で変わってよい
       const key = ['x', 'y', 'cx', 'cy', 'r', 'width', 'height', 'points'].map(a => s.getAttribute(a) ?? '').join(',') + '|' + (n.getAttribute('transform') || '');
       const prev = pos.get(n.dataset.block);
       if (!prev) pos.set(n.dataset.block, { key, page: k + 1 });
       else if (prev.key !== key) add('error', '席の固定', `${n.dataset.block} の位置・大きさが ${prev.page} ページ目と違う（配置を組み替えない）`, k + 1);
+    });
+  });
+
+  // 形が意味を表しているか：四角・丸だけのページ（抽象ページ data-abstract と data-switch を除く）
+  pages.forEach((p, k) => {
+    if (p.hasAttribute('data-abstract') || p.hasAttribute('data-switch')) return;
+    const ns = [...p.querySelectorAll('svg.fig .node')];
+    if (ns.length >= 2 && !ns.some(n => n.querySelector(':scope > use, :scope > path'))) add('warn', '形＝意味', 'ノードが四角・丸だけ（言葉の意味を表す形を使う。描ける形がない抽象語だけなら理由を報告に書く。抽象ページなら data-abstract）', k + 1);
+  });
+  // 存在しない形の参照
+  document.querySelectorAll('svg.fig use').forEach(u => {
+    const ref = (u.getAttribute('href') || u.getAttribute('xlink:href') || '').replace(/^#/, '');
+    if (!ref || !document.getElementById(ref)) {
+      const p = u.closest('section.page');
+      add('error', '形＝意味', `use の参照先 "#${ref}" がない`, p ? pages.indexOf(p) + 1 : null);
+    }
+  });
+  // 同じブロックが抽象ページ以外で別の形になっていないか（同じ言葉は同じ形）
+  const shapeName = new Map();
+  pages.forEach((p, k) => {
+    if (p.hasAttribute('data-abstract') || p.hasAttribute('data-switch') || p.hasAttribute('data-concrete')) return;
+    p.querySelectorAll('svg.fig .node[data-block]').forEach(n => {
+      const u = n.querySelector(':scope > use');
+      const nm = u ? u.getAttribute('href') : (n.querySelector(':scope > *:not(text)')?.tagName || '');
+      const prev = shapeName.get(n.dataset.block);
+      if (!prev) shapeName.set(n.dataset.block, { nm, page: k + 1 });
+      else if (prev.nm !== nm) add('warn', '形＝意味', `${n.dataset.block} の形が ${prev.page} ページ目（${prev.nm}）と違う（${nm}）。同じ言葉は同じ形にする。具体ページなら data-concrete、抽象ページなら data-abstract`, k + 1);
     });
   });
 
