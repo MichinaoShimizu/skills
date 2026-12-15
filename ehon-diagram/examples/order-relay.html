@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="ehon-template" content="3">
+<meta name="ehon-template" content="4">
 <title>注文は3人のリレーで届く</title>
 <meta name="ehon-terms" content="注文書:注文票,発注書; 倉庫:物流センター; 荷物:配送物">
 <meta name="claude:search" content="ネット通販の注文が届くまでを、8ページのページめくり式の絵本図解にしたサンプル。前へ・次へのボタンや矢印キーでめくり、人・お店・倉庫の形と矢印で注文書と荷物の流れを追う。具体的な場面から全体の地図、ズームイン、抽象化、別の例への当てはめへと進むストーリーボード型の図解。">
@@ -86,6 +86,10 @@
   .note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 8px; margin: 8px 0; }
   .note.supp { border-left-color: var(--supp); }
   .note.supp::before { content: "補足（原文外）"; display: block; font-size: 11px; color: var(--supp); font-weight: 600; }
+  ul.omitted { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 8px 2px 1.6em; }
+  ul.omitted::before { content: "この絵本で省いたこと"; display: block; margin-left: -1em; font-size: 11px; font-weight: 600; }
+  .more { font-size: 12px; color: var(--muted); margin: 8px 0; overflow-wrap: anywhere; }
+  .more::before { content: "詳しくは："; font-weight: 600; }
   .reader { font-size: 12px; color: var(--muted); }
   .src { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
 
@@ -229,6 +233,7 @@
       <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">利用者</text></g><g class="node" data-block="shop"><use class="ext" href="#s-door" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">カウンター</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-office" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">書庫</text></g><path class="arrow hero" d="M94,80 L146,80" marker-end="url(#ah-hero)"/><path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/><g class="chip"><circle class="hero" cx="120" cy="80" r="11"/><path class="icon hero" d="M115,73 H122 L126,77 V87 H115 Z"/></g><g class="chip"><circle class="hero" cx="240" cy="80" r="11"/><path class="icon hero" d="M235,73 H242 L246,77 V87 H235 Z"/></g><text class="label" x="120" y="60" text-anchor="middle">取り寄せ票</text><text class="label" x="240" y="60" text-anchor="middle">取り寄せ票</text><path class="arrow good" d="M300,152 Q300,176 180,176 Q60,176 60,146" marker-end="url(#ah-good)"/><g class="chip"><circle class="good" cx="270" cy="170" r="11"/><path class="icon good" d="M265,163 H275 V177 H265 Z M268,163 V177"/></g><text class="label" x="180" y="196" text-anchor="middle">本</text>
     </svg>
     <p class="caption">頼む人・受け付ける人・用意する人がそろえば、どんな取り寄せも同じ形で読めます。</p>
+    <ul class="omitted"><li>支払いの手順（原文 第4章）</li><li>返品の受け付け（原文 第5章）</li></ul>
   </section>
 
 </main>

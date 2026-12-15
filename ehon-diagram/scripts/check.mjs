@@ -286,9 +286,10 @@ function inspectBook() {
   // viewBox を全ページでそろえる（表現を切り替えるページ data-switch は除く）
   // 空席を切り落とすため、上下だけを詰めた viewBox は許す（x と幅が同じで、基準の範囲に収まる）。縮尺が変わる左右の切り落としは許さない
   const vb = pages.map(p => p.querySelector('svg.fig')?.getAttribute('viewBox') || null);
-  const ovPage = pages.findIndex(p => p.hasAttribute('data-overview') && !p.hasAttribute('data-switch'));
-  const base = (ovPage >= 0 && vb[ovPage]) || vb.find((v, k) => v && !pages[k].hasAttribute('data-switch'));
+  // 基準は、表現を切り替えないページのうち最も高い viewBox（ズームインの中身の帯を含む）。他はその上下の切り落とし
   const num = v => v.trim().split(/[\s,]+/).map(Number);
+  const cand = vb.filter((v, k) => v && !pages[k].hasAttribute('data-switch'));
+  const base = cand.reduce((a, v) => (!a || num(v)[3] > num(a)[3] ? v : a), null);
   vb.forEach((v, k) => {
     if (!v) { add('error', 'viewBox', 'svg.fig に viewBox がない', k + 1); return; }
     if (pages[k].hasAttribute('data-switch') || v === base) return;
@@ -316,7 +317,10 @@ function inspectBook() {
 
   // テンプレートの版
   const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
-  if (ver < 3) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 3）。template.html から写し直す`);
+  if (ver < 4) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 4）。template.html から写し直す`);
+  // 省いたこと（最後のページ）
+  const last = pages[pages.length - 1];
+  if (pages.length >= 3 && !last.querySelector('.omitted')) add('warn', '省いたこと', '最後のページに「この絵本で省いたこと」（ul.omitted）がない。省いたものがなければ「なし」と書く', pages.length);
 
   // 文の規則（SKILL.md「文の規則」）。見出し・キャプション・注を読む
   // かぎかっこの中の「？」「。」では文を切らない（引用した問いなど）
@@ -351,6 +355,7 @@ function inspectBook() {
       if (DEICTIC.test(t)) add('warn', '文の規則', `見出しが指示語で始まる「${t.slice(0, 12)}」（ページをめくると何を指すかわからない）`, pg);
     }
     const notes = p.querySelectorAll(':scope > .note');
+    notes.forEach(n => { const c = splitSentences(n.textContent).length; if (c > 3) add('warn', '注の数', `注が ${c} 文（1つ3文まで。行動に使う条件ならキャプションか図へ）`, pg); });
     if (notes.length > 2) add('warn', '注の数', `注が ${notes.length} つ（1ページ2つまで。行動に使う条件はキャプションか図へ）`, pg);
     p.querySelectorAll(':scope > .caption, :scope > .note').forEach((el, idx) => {
       const ss = sentences(el);

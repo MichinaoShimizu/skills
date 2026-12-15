@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="ehon-template" content="3">
+<meta name="ehon-template" content="4">
 <title>絵本式図解</title>
 <!-- 用語の固定（任意）。「正式な言葉:使わない言い換え,…」を ; で区切る。check.mjs が言い換えを警告する -->
 <meta name="ehon-terms" content="注文書:注文票,発注書; 倉庫:物流センター">
@@ -86,6 +86,10 @@
   .note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 8px; margin: 8px 0; }
   .note.supp { border-left-color: var(--supp); }
   .note.supp::before { content: "補足（原文外）"; display: block; font-size: 11px; color: var(--supp); font-weight: 600; }
+  ul.omitted { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 8px 2px 1.6em; }
+  ul.omitted::before { content: "この絵本で省いたこと"; display: block; margin-left: -1em; font-size: 11px; font-weight: 600; }
+  .more { font-size: 12px; color: var(--muted); margin: 8px 0; overflow-wrap: anywhere; }
+  .more::before { content: "詳しくは："; font-weight: 600; }
   .reader { font-size: 12px; color: var(--muted); }
   .src { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
 
@@ -201,6 +205,8 @@
     </svg>
     <p class="caption">お店は在庫があるときだけ、倉庫に注文書を回します。</p>
     <p class="note">注：在庫がないときの扱いは原文の第3章（次ページ以降）。</p>
+    <!-- 最後のページには、省いたことの一覧を必ず置く（SKILL.md Step 3） -->
+    <ul class="omitted"><li>支払いの手順（原文 第4章）</li></ul>
   </section>
 
   <!-- ===== サンプルここまで ===== -->
