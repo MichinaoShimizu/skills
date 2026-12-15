@@ -1,0 +1,348 @@
+#!/usr/bin/env node
+// ehon-diagram の描画検査。
+// 使い方: node check.mjs <book.html> [--out <dir>] [--json]
+//   - template.html のマークアップの約束（SKILL.md「マークアップの約束」）を前提にする
+//   - 全ページを スマホ幅(360px)・デスクトップ幅(1280px) × ライト・ダーク で表示し、
+//     スクリーンショットを --out（既定: <book>.check/）に保存して、機械的に見つかる崩れを報告する
+//   - 終了コード: エラーがあれば 1、警告だけなら 0、実行できなければ 2
+import { createRequire } from 'node:module';
+import { mkdirSync, existsSync } from 'node:fs';
+import { resolve, dirname, basename, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  try { ({ chromium } = require(require.resolve('playwright', { paths: [process.cwd()] }))); }
+  catch { console.error('playwright が見つかりません（npm i -D playwright か、導入済みの環境で実行）'); process.exit(2); }
+}
+
+const args = process.argv.slice(2);
+const file = args.find(a => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--out');
+if (!file || !existsSync(file)) { console.error('使い方: node check.mjs <book.html> [--out <dir>] [--json]'); process.exit(2); }
+const outIdx = args.indexOf('--out');
+const outDir = resolve(outIdx >= 0 ? args[outIdx + 1] : join(dirname(file), basename(file).replace(/\.html?$/, '') + '.check'));
+const asJson = args.includes('--json');
+mkdirSync(outDir, { recursive: true });
+
+const VIEWPORTS = [
+  { name: 'mobile', width: 360, height: 740 },
+  { name: 'desktop', width: 1280, height: 900 },
+];
+const THEMES = ['light', 'dark'];
+
+// ---------- ブラウザ内で動く検査（1ページ分） ----------
+function inspectPage({ pageIndex, viewport }) {
+  const issues = [];
+  const add = (level, rule, msg) => issues.push({ level, rule, msg });
+  const page = document.querySelectorAll('section.page')[pageIndex];
+  const figs = page.querySelectorAll('svg.fig');
+  const label = el => {
+    const t = (el.textContent || '').trim().replace(/\s+/g, ' ');
+    if (t) return `「${t.slice(0, 16)}」`;
+    const b = el.closest('[data-block]');
+    return `<${el.tagName.toLowerCase()}${el.getAttribute('class') ? '.' + el.getAttribute('class').split(/\s+/).join('.') : ''}${b ? ` in ${b.dataset.block}` : ''}>`;
+  };
+  const shrink = (r, d) => ({ left: r.left + d, right: r.right - d, top: r.top + d, bottom: r.bottom - d });
+  const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const inside = (p, r) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom;
+  const contains = (outer, inner, tol = 1) => inner.left >= outer.left - tol && inner.right <= outer.right + tol && inner.top >= outer.top - tol && inner.bottom <= outer.bottom + tol;
+  const visible = el => { const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden'; };
+  const isDim = el => !!el.closest('.dim');
+
+  // 色
+  const toRGB = s => {
+    const m = /rgba?\(([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:[ ,/]+([\d.]+))?/.exec(s || '');
+    return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+  };
+  const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const pageBg = toRGB(getComputedStyle(document.body).backgroundColor);
+
+  if (figs.length !== 1) add('error', '1ページ1図', `svg.fig が ${figs.length} 個（1個にする）`);
+  if (!page.querySelector('h2')) add('warn', '見出し', 'h2 の見出しがない');
+  const caps = page.querySelectorAll('.caption');
+  if (!caps.length) add('error', 'キャプション', '.caption がない（図のすぐ下に置く）');
+  caps.forEach(c => {
+    if (c.tagName === 'UL' || c.tagName === 'OL') {
+      const n = c.querySelectorAll('li').length;
+      if (n > 5) add('warn', 'キャプション', `箇条書きが ${n} 項目（5項目程度まで）`);
+    } else {
+      const n = (c.textContent.trim().match(/[^。！？!?]+[。！？!?]?/g) || []).filter(s => s.trim()).length;
+      if (n > 2) add('warn', 'キャプション', `キャプションが ${n} 文（2文以内）`);
+    }
+  });
+  const ems = page.querySelectorAll('svg.fig .em');
+  if (ems.length > 1) add('warn', '強調は1箇所', `.em が ${ems.length} 箇所`);
+
+  const fig = figs[0];
+  if (!fig) return issues;
+  const svgRect = fig.getBoundingClientRect();
+  const scale = fig.getScreenCTM()?.a || 1;
+
+  // ラスター・外部画像
+  fig.querySelectorAll('image, foreignObject').forEach(el => add('error', 'SVGで描く', `${el.tagName} を使っている（線だけのSVGパスで描く）`));
+
+  // 色の直接指定（ダークテーマで崩れる）
+  fig.querySelectorAll('*').forEach(el => {
+    for (const attr of ['fill', 'stroke', 'color', 'stop-color']) {
+      const v = el.getAttribute(attr);
+      if (v && !/^(none|transparent|currentColor|inherit|url\(|var\()/i.test(v.trim())) add('warn', '色はCSS変数', `${label(el)} の ${attr}="${v}" を直接指定（色クラスか var(--…) にする）`);
+    }
+    const st = el.getAttribute('style') || '';
+    if (/(fill|stroke)\s*:\s*(#|rgb|hsl|[a-z]+\s*[;"]?$)/i.test(st) && !/var\(/.test(st)) add('warn', '色はCSS変数', `${label(el)} の style="${st}" で色を直接指定`);
+  });
+
+  const texts = [...fig.querySelectorAll('text')].filter(visible).filter(t => t.textContent.trim());
+  const tRect = new Map(texts.map(t => [t, t.getBoundingClientRect()]));
+  // SVG の text の外接矩形は行の高さ全体なので、上下を少し詰めて重なりを判定する
+  const tight = t => { const r = tRect.get(t); const v = Math.min(3, r.height * 0.18); return { left: r.left + 0.5, right: r.right - 0.5, top: r.top + v, bottom: r.bottom - v }; };
+
+  const nodes = [...fig.querySelectorAll('.node')].filter(visible);
+  const shapeOf = n => n.querySelector(':scope > rect, :scope > circle, :scope > ellipse, :scope > polygon, :scope > path');
+  const nodeShape = new Map(nodes.map(n => [n, shapeOf(n)]).filter(([, s]) => s));
+  const chips = [...fig.querySelectorAll('.chip')].filter(visible);
+  const arrows = [...fig.querySelectorAll('.arrow')].filter(visible).filter(a => typeof a.getTotalLength === 'function');
+
+  // 文字の大きさ（スマホ幅で小さすぎないか）
+  if (viewport === 'mobile') {
+    const small = texts.filter(t => parseFloat(getComputedStyle(t).fontSize) * scale < 9.5);
+    if (small.length) add('warn', '文字の大きさ', `スマホ幅で 9.5px 未満の文字が ${small.length} 個（例: ${label(small[0])}）`);
+  }
+
+  // 文字どうしの重なり
+  for (let a = 0; a < texts.length; a++) for (let b = a + 1; b < texts.length; b++) {
+    if (hit(tight(texts[a]), tight(texts[b]))) add('error', '重なり', `文字 ${label(texts[a])} と ${label(texts[b])} が重なる`);
+  }
+  // 文字が図の外にはみ出す
+  texts.forEach(t => { if (!contains(svgRect, tRect.get(t), 2)) add('error', 'はみ出し', `文字 ${label(t)} が図（viewBox）の外にはみ出す`); });
+
+  // ノードの中の文字は形の内側に収める（.name は丸の下に置く名前ラベルなので除く）
+  for (const [n, s] of nodeShape) {
+    const sr = s.getBoundingClientRect();
+    n.querySelectorAll(':scope > text:not(.name), :scope > g > text:not(.name)').forEach(t => {
+      if (!tRect.has(t)) return;
+      if (!contains(sr, tight(t), 1)) add('error', 'はみ出し', `文字 ${label(t)} がノード ${n.dataset.block || ''} の枠からはみ出す`);
+    });
+  }
+  // ノードに属さない文字（矢印ラベルなど）が別のノードの枠にかかる
+  texts.forEach(t => {
+    if (t.closest('.node')) return;
+    for (const [n, s] of nodeShape) {
+      if (isDim(n) && isDim(t)) continue;
+      if (hit(tight(t), shrink(s.getBoundingClientRect(), 1))) add('error', '重なり', `ラベル ${label(t)} がノード ${n.dataset.block || label(n)} にかかる`);
+    }
+  });
+  // ノード名の文字が別ノードの枠にかかる
+  for (const [n] of nodeShape) n.querySelectorAll('text').forEach(t => {
+    if (!tRect.has(t)) return;
+    for (const [m, s] of nodeShape) if (m !== n && hit(tight(t), shrink(s.getBoundingClientRect(), 1))) add('error', '重なり', `文字 ${label(t)} が別のノード ${m.dataset.block || ''} にかかる`);
+  });
+
+  // アイコンチップと文字・チップどうし
+  chips.forEach((c, k) => {
+    const cr = shrink(c.getBoundingClientRect(), 0.5);
+    texts.forEach(t => { if (!c.contains(t) && hit(cr, tight(t))) add('error', '重なり', `ラベル ${label(t)} とアイコンチップが重なる`); });
+    chips.slice(k + 1).forEach(d => { if (hit(cr, shrink(d.getBoundingClientRect(), 0.5))) add('error', '重なり', 'アイコンチップどうしが重なる'); });
+  });
+
+  // 矢印を折れ線に標本化して、文字・ノードとの交差を調べる
+  const sample = a => {
+    const len = a.getTotalLength(); const m = a.getScreenCTM(); const pts = [];
+    if (!m || !len) return pts;
+    const step = Math.max(1.5, len / 400);
+    for (let d = 0; d <= len; d += step) {
+      const p = a.getPointAtLength(d);
+      pts.push({ x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f, d, len });
+    }
+    return pts;
+  };
+  const crossed = new Set();
+  arrows.forEach(a => {
+    const pts = sample(a);
+    texts.forEach(t => {
+      const r = tight(t);
+      if (pts.some(p => inside(p, r))) add('error', '重なり', `矢印の線が文字 ${label(t)} を横切る`);
+    });
+    // 端の 8px（始点・終点のノードの縁）を除いて、ノードの内側を通るか
+    for (const [n, s] of nodeShape) {
+      if (isDim(a) && isDim(n)) continue;
+      const r = shrink(s.getBoundingClientRect(), 3);
+      const inner = pts.filter(p => p.d > 8 * scale && p.d < p.len - 8 * scale && inside(p, r));
+      if (inner.length > 2) {
+        const key = `${n.dataset.block}`;
+        if (!crossed.has(key)) { crossed.add(key); add('warn', '矢印の経路', `矢印がノード ${n.dataset.block || label(n)} を横切る（経路を変えるか弧にする）`); }
+      }
+    }
+  });
+
+  // コントラスト（薄めた要素は対象外）
+  texts.filter(t => !isDim(t)).forEach(t => {
+    const fg = toRGB(getComputedStyle(t).fill);
+    let bg = pageBg;
+    const n = t.closest('.node'); const s = n && nodeShape.get(n);
+    if (s && !t.classList.contains('name')) { const f = toRGB(getComputedStyle(s).fill); if (f && f.a > 0.5) bg = f; }
+    if (!fg || !bg) return;
+    // 図は幅で拡大縮小するので、大きい文字の緩和（3:1）は使わず常に 4.5:1 を求める
+    const need = 4.5;
+    const r = ratio(fg, bg);
+    if (r < need) add('error', 'コントラスト', `文字 ${label(t)} のコントラスト ${r.toFixed(2)}:1（${need}:1 以上）`);
+  });
+  [...nodeShape.values(), ...arrows].filter(el => !isDim(el)).forEach(el => {
+    const st = toRGB(getComputedStyle(el).stroke);
+    if (!st || st.a === 0 || getComputedStyle(el).stroke === 'none') return;
+    const r = ratio(st, pageBg);
+    if (r < 3) add('warn', 'コントラスト', `${label(el)} の線のコントラスト ${r.toFixed(2)}:1（3:1 以上）`);
+  });
+
+  // 薄めた要素と強調した要素の差
+  const dims = [...fig.querySelectorAll('.dim')];
+  dims.forEach(d => { if (parseFloat(getComputedStyle(d).opacity) > 0.5) add('warn', '薄める', `.dim の不透明度が ${getComputedStyle(d).opacity}（0.5 以下にして差をつける）`); });
+
+  // 色の数（主人公・外部・問題・解決の4色＋補足）
+  const palette = new Set();
+  fig.querySelectorAll('.node > rect, .node > circle, .node > ellipse, .node > polygon, .arrow, .chip > circle').forEach(el => {
+    if (isDim(el)) return;
+    const s = getComputedStyle(el).stroke; if (s && s !== 'none') palette.add(s);
+  });
+  if (palette.size > 5) add('warn', '色は4色まで', `線の色が ${palette.size} 種類（意味のある色は4色＋補足まで）`);
+
+  // ミニマップの参照先
+  if (page.dataset.map) {
+    const ov = document.querySelector('section.page[data-overview] svg.fig');
+    if (!ov) add('error', 'ミニマップ', 'data-map があるが data-overview のページがない');
+    else if (!ov.querySelector(`[data-block="${CSS.escape(page.dataset.map)}"]`)) add('error', 'ミニマップ', `data-map="${page.dataset.map}" が全体の地図にない`);
+  }
+  return issues;
+}
+
+function inspectBook() {
+  const issues = [];
+  const add = (level, rule, msg, page = null) => issues.push({ level, rule, msg, page });
+  const pages = [...document.querySelectorAll('section.page')];
+  if (!pages.length) { add('error', '構造', 'section.page がない'); return issues; }
+  if (pages.length < 5 || pages.length > 9) add('warn', 'ページ数', `${pages.length} ページ（5〜9 ページが目安。超えるなら分冊）`);
+  if (!window.ehon) add('error', '構造', 'window.ehon がない（template.html のスクリプトを残す）');
+  if (!document.querySelector('section.page[data-overview]')) add('warn', 'ミニマップ', 'data-overview（全体の地図）のページがない');
+
+  // viewBox を全ページでそろえる（表現を切り替えるページ data-switch は除く）
+  const vb = pages.map(p => p.querySelector('svg.fig')?.getAttribute('viewBox') || null);
+  const base = vb.find((v, k) => v && !pages[k].hasAttribute('data-switch'));
+  vb.forEach((v, k) => {
+    if (!v) add('error', 'viewBox', 'svg.fig に viewBox がない', k + 1);
+    else if (!pages[k].hasAttribute('data-switch') && v !== base) add('error', 'viewBox', `viewBox "${v}" が他のページ "${base}" と違う（座標をそろえる。別の見方なら data-switch）`, k + 1);
+  });
+  const sw = pages.filter(p => p.hasAttribute('data-switch')).length;
+  if (sw > 2) add('warn', '表現の切り替え', `data-switch のページが ${sw} 枚（1冊に1〜2ページまで）`);
+
+  // 原文との対応（表紙以外）。忠実性を後から確かめられるようにする
+  pages.forEach((p, k) => {
+    if (k > 0 && !p.dataset.source) add('warn', '原文との対応', 'data-source（原文の章・節）がない', k + 1);
+  });
+
+  // 同じ data-block の位置が全ページで同じか（主人公・登場人物の席を固定する）
+  const pos = new Map();
+  pages.forEach((p, k) => {
+    if (p.hasAttribute('data-switch')) return;
+    p.querySelectorAll('svg.fig [data-block]').forEach(n => {
+      const s = n.querySelector(':scope > rect, :scope > circle, :scope > ellipse, :scope > polygon');
+      if (!s) return;
+      const key = ['x', 'y', 'cx', 'cy', 'r', 'width', 'height', 'points'].map(a => s.getAttribute(a) ?? '').join(',') + '|' + (n.getAttribute('transform') || '');
+      const prev = pos.get(n.dataset.block);
+      if (!prev) pos.set(n.dataset.block, { key, page: k + 1 });
+      else if (prev.key !== key) add('error', '席の固定', `${n.dataset.block} の位置・大きさが ${prev.page} ページ目と違う（配置を組み替えない）`, k + 1);
+    });
+  });
+
+  // 絵文字・ラスター画像
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const emoji = /\p{Extended_Pictographic}/u;
+  for (let n; (n = walker.nextNode());) {
+    if (n.parentElement.closest('script, style')) continue;
+    if (emoji.test(n.textContent)) {
+      const p = n.parentElement.closest('section.page');
+      add('error', '絵文字', `絵文字がある「${n.textContent.trim().slice(0, 20)}」`, p ? pages.indexOf(p) + 1 : null);
+    }
+  }
+  document.querySelectorAll('img, canvas, picture').forEach(el => {
+    const p = el.closest('section.page');
+    add('error', 'SVGで描く', `<${el.tagName.toLowerCase()}> を使っている（図はSVGで描く）`, p ? pages.indexOf(p) + 1 : null);
+  });
+  return issues;
+}
+
+// ---------- 実行 ----------
+const browser = await chromium.launch();
+const all = [];
+const shots = [];
+const record = (iss, where) => iss.forEach(x => all.push({ ...x, where }));
+try {
+  const url = pathToFileURL(resolve(file)).href;
+  for (const vp of VIEWPORTS) for (const theme of THEMES) {
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, colorScheme: theme, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto(url, { waitUntil: 'load' });
+    await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
+    await page.evaluate(() => document.fonts && document.fonts.ready);
+    const where = `${vp.name}/${theme}`;
+
+    if (vp.name === 'mobile' && theme === 'light') {
+      record(await page.evaluate(inspectBook), 'book');
+      // キーボード操作
+      const ok = await page.evaluate(() => !!window.ehon);
+      if (ok) {
+        await page.evaluate(() => window.ehon.show(0));
+        await page.keyboard.press('ArrowRight');
+        const idx = await page.evaluate(() => window.ehon.index);
+        if (idx !== 1 && (await page.evaluate(() => window.ehon.length)) > 1) all.push({ level: 'error', rule: '操作', msg: '→キーで次のページに進まない', where: 'book' });
+        await page.keyboard.press('ArrowLeft');
+      }
+    }
+    const n = await page.evaluate(() => document.querySelectorAll('section.page').length);
+    for (let k = 0; k < n; k++) {
+      await page.evaluate(k => window.ehon ? window.ehon.show(k) : document.querySelectorAll('section.page').forEach((p, j) => { p.style.display = j === k ? 'block' : 'none'; }), k);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (overflow > 1) all.push({ level: 'error', rule: 'はみ出し', msg: `横スクロールが出る（${overflow}px はみ出す）`, page: k + 1, where });
+      const iss = await page.evaluate(inspectPage, { pageIndex: k, viewport: vp.name });
+      iss.forEach(x => all.push({ ...x, page: k + 1, where }));
+      const shot = join(outDir, `p${String(k + 1).padStart(2, '0')}-${vp.name}-${theme}.png`);
+      await page.screenshot({ path: shot, fullPage: true });
+      shots.push(shot);
+    }
+    errors.forEach(e => all.push({ level: 'error', rule: 'スクリプト', msg: e, where }));
+    await ctx.close();
+  }
+} finally {
+  await browser.close();
+}
+
+// 同じ指摘をまとめる（幅・テーマ違いで同じものは1行に）
+const merged = new Map();
+for (const x of all) {
+  const key = `${x.page ?? 0}|${x.level}|${x.rule}|${x.msg}`;
+  if (!merged.has(key)) merged.set(key, { ...x, where: new Set() });
+  merged.get(key).where.add(x.where);
+}
+const list = [...merged.values()].map(x => ({ ...x, where: [...x.where] }))
+  .sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+const nErr = list.filter(x => x.level === 'error').length;
+const nWarn = list.length - nErr;
+
+if (asJson) {
+  console.log(JSON.stringify({ file, outDir, errors: nErr, warnings: nWarn, issues: list, screenshots: shots }, null, 2));
+} else {
+  const allWhere = VIEWPORTS.length * THEMES.length;
+  for (const x of list) {
+    const pg = x.page ? `p${x.page}` : '全体';
+    const wh = x.where.includes('book') || x.where.length === allWhere ? '' : `  [${x.where.join(', ')}]`;
+    console.log(`${x.level === 'error' ? 'ERROR' : 'WARN '} ${pg.padEnd(4)} ${x.rule}: ${x.msg}${wh}`);
+  }
+  console.log(`\nエラー ${nErr} 件・警告 ${nWarn} 件。スクリーンショット ${shots.length} 枚: ${outDir}`);
+  console.log('機械検査は必要条件。スクリーンショットを目で見る確認（SKILL.md Step 7）は省略しない。');
+}
+process.exit(nErr ? 1 : 0);

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>絵本式図解</title>
+<!--
+  ehon-diagram テンプレート
+  - ページは <section class="page"> を並べるだけ。めくり・キーボード・ミニマップ・ページ番号は下のスクリプトが付ける
+  - 図の色は必ず CSS 変数（--hero 等）か色クラス（.hero 等）で指定する。#hex を SVG に直接書かない（ダークテーマで崩れる）
+  - マークアップの約束は SKILL.md「Step 6 描く ＞ マークアップの約束」を参照。scripts/check.mjs はこの約束を前提に検査する
+-->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #8c959f; --panel: #f6f8fa;
+    --hero: #0969da; --ext: #6e7781; --bad: #cf222e; --good: #1a7f37; --supp: #8250df;
+    --hero-bg: #ddf4ff; --ext-bg: #f6f8fa; --bad-bg: #ffebe9; --good-bg: #dafbe1; --supp-bg: #fbefff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #6e7681; --panel: #161b22;
+      --hero: #4493f8; --ext: #9198a1; --bad: #f85149; --good: #3fb950; --supp: #ab7df8;
+      --hero-bg: #0c2d6b; --ext-bg: #21262d; --bad-bg: #4c1d1d; --good-bg: #0f3d1e; --supp-bg: #3c1e70;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #6e7681; --panel: #161b22;
+    --hero: #4493f8; --ext: #9198a1; --bad: #f85149; --good: #3fb950; --supp: #ab7df8;
+    --hero-bg: #0c2d6b; --ext-bg: #21262d; --bad-bg: #4c1d1d; --good-bg: #0f3d1e; --supp-bg: #3c1e70;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; line-height: 1.6; }
+  header.book-head { max-width: 760px; margin: 0 auto; padding: 12px 16px 0; color: var(--muted); font-size: 13px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  main#book { max-width: 760px; margin: 0 auto; padding: 8px 16px 96px; }
+
+  section.page { display: none; }
+  section.page.is-current { display: block; }
+  section.page > h2 { font-size: 20px; margin: 8px 0 4px; line-height: 1.4; }
+  section.page > .kicker { font-size: 12px; color: var(--muted); margin: 0; }
+
+  svg.fig { display: block; width: 100%; height: auto; margin: 8px 0; overflow: visible; }
+  svg.fig text { fill: var(--fg); font-size: 13px; }
+  svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 11px; }
+  svg.fig text.label { fill: var(--muted); }
+
+  /* 色クラス：形の枠と文字 */
+  svg.fig .hero { stroke: var(--hero); } svg.fig .hero.fill { fill: var(--hero-bg); }
+  svg.fig .ext  { stroke: var(--ext); }  svg.fig .ext.fill  { fill: var(--ext-bg); }
+  svg.fig .bad  { stroke: var(--bad); }  svg.fig .bad.fill  { fill: var(--bad-bg); }
+  svg.fig .good { stroke: var(--good); } svg.fig .good.fill { fill: var(--good-bg); }
+  svg.fig .supp { stroke: var(--supp); stroke-dasharray: 4 3; } svg.fig .supp.fill { fill: var(--supp-bg); }
+  svg.fig .node > rect, svg.fig .node > circle, svg.fig .node > ellipse, svg.fig .node > polygon { stroke-width: 2; }
+  svg.fig .node > :is(rect, circle, ellipse, polygon):not(.fill) { fill: var(--bg); }
+
+  svg.fig .arrow { fill: none; stroke: var(--line); stroke-width: 2; }
+  svg.fig .arrow.hero { stroke: var(--hero); } svg.fig .arrow.bad { stroke: var(--bad); }
+  svg.fig .arrow.good { stroke: var(--good); } svg.fig .arrow.ext { stroke: var(--ext); }
+  svg.fig .icon { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  svg.fig .chip > circle { fill: var(--bg); stroke-width: 1.6; }
+
+  /* 薄める・強調する（強調は1ページ1箇所まで） */
+  svg.fig .dim { opacity: .28; }
+  svg.fig .em > :is(rect, circle, ellipse, polygon) { stroke-width: 3.5; }
+
+  .caption { font-size: 16px; margin: 4px 0; }
+  ul.caption { padding-left: 1.2em; }
+  .note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 8px; margin: 8px 0; }
+  .note.supp { border-left-color: var(--supp); }
+  .note.supp::before { content: "補足（原文外）"; display: block; font-size: 11px; color: var(--supp); font-weight: 600; }
+  .reader { font-size: 12px; color: var(--muted); }
+
+  /* ミニマップ（「今ここ」） */
+  .minimap { width: 120px; flex: none; }
+  .minimap svg.fig { width: 100%; height: auto; display: block; margin: 0; }
+  .minimap text, .minimap .chip, .minimap .icon, .minimap .label { display: none; }
+  .minimap .node > :is(rect, circle, ellipse, polygon) { opacity: .35; }
+  .minimap .node.here > :is(rect, circle, ellipse, polygon) { opacity: 1; stroke-width: 6; }
+  .minimap .arrow { opacity: .35; }
+
+  nav.pager { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); }
+  nav.pager .inner { max-width: 760px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  nav.pager button { font: inherit; font-size: 15px; padding: 8px 16px; min-width: 88px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  nav.pager button:disabled { opacity: .4; cursor: default; }
+  nav.pager .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- 矢印の先端（全ページ共通）。色ごとに1つ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--line)"/></marker>
+    <marker id="ah-hero" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--hero)"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--bad)"/></marker>
+    <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--good)"/></marker>
+  </defs>
+</svg>
+
+<header class="book-head">
+  <span class="reader">想定読者: <!-- 例: 初めて読む新メンバー --></span>
+  <div class="minimap" aria-hidden="true"></div>
+</header>
+
+<main id="book">
+  <!-- わざと崩したページ。check.mjs が検出できるかの確認用 -->
+  <section class="page" data-overview>
+    <h2>全体の地図</h2>
+    <svg class="fig" viewBox="0 0 360 200">
+      <g class="node" data-block="a"><rect class="hero" x="20" y="60" width="60" height="40" rx="8"/><text x="50" y="85" text-anchor="middle">とても長いお客さんの名前</text></g>
+      <g class="node" data-block="b"><rect class="ext" x="150" y="60" width="60" height="40" rx="8"/><text x="180" y="85" text-anchor="middle">お店</text></g>
+      <g class="node" data-block="c"><rect class="ext" x="280" y="60" width="60" height="40" rx="8"/><text x="310" y="85" text-anchor="middle">倉庫</text></g>
+      <path class="arrow" d="M80,80 L276,80" marker-end="url(#ah)"/>
+      <text class="label" x="115" y="84" text-anchor="middle">注文</text>
+      <text class="label" x="118" y="86" text-anchor="middle">重なる</text>
+      <g class="chip"><circle class="hero" cx="240" cy="80" r="9"/></g>
+      <text class="label" x="240" y="84" text-anchor="middle">鍵</text>
+      <text x="350" y="190">はみ出す文字です</text>
+      <circle cx="10" cy="10" r="4" fill="#ff00ff"/>
+    </svg>
+    <p class="caption">一文目です。二文目です。三文目です。</p>
+  </section>
+  <section class="page" data-map="zzz">
+    <h2>ズームイン 🚀</h2>
+    <svg class="fig" viewBox="0 0 400 200">
+      <g class="node em" data-block="a"><rect class="hero" x="30" y="60" width="60" height="40" rx="8"/><text x="60" y="85" text-anchor="middle">客</text></g>
+      <g class="node em" data-block="b"><rect class="ext" x="150" y="60" width="60" height="40" rx="8"/><text x="180" y="85" text-anchor="middle" style="fill:#dddddd">お店</text></g>
+    </svg>
+    <svg class="fig" viewBox="0 0 400 200"></svg>
+  </section>
+  <!-- ===== サンプルここまで ===== -->
+</main>
+
+<nav class="pager" aria-label="ページ送り">
+  <div class="inner">
+    <button type="button" id="prev">← 前へ</button>
+    <span class="count" id="count" aria-live="polite"></span>
+    <button type="button" id="next">次へ →</button>
+  </div>
+</nav>
+
+<script>
+(() => {
+  const pages = [...document.querySelectorAll('section.page')];
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const count = document.getElementById('count');
+  const minimap = document.querySelector('.minimap');
+  const overview = document.querySelector('section.page[data-overview] svg.fig');
+  let i = 0;
+
+  function drawMinimap(page) {
+    minimap.textContent = '';
+    const target = page.dataset.map;
+    if (!overview || !target) { minimap.hidden = true; return; }
+    const mini = overview.cloneNode(true);
+    mini.classList.add('mini');
+    mini.setAttribute('aria-hidden', 'true');
+    mini.querySelectorAll('[data-block]').forEach(n => n.classList.toggle('here', n.dataset.block === target));
+    minimap.appendChild(mini);
+    minimap.hidden = false;
+  }
+
+  function show(n) {
+    i = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, k) => p.classList.toggle('is-current', k === i));
+    prev.disabled = i === 0;
+    next.disabled = i === pages.length - 1;
+    count.textContent = `${i + 1} / ${pages.length}`;
+    drawMinimap(pages[i]);
+    if (location.hash !== `#p${i + 1}`) history.replaceState(null, '', `#p${i + 1}`);
+  }
+
+  prev.addEventListener('click', () => show(i - 1));
+  next.addEventListener('click', () => show(i + 1));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') show(i - 1);
+    if (e.key === 'ArrowRight') show(i + 1);
+  });
+  // 検査スクリプト（scripts/check.mjs）から使う
+  window.ehon = { show, get index() { return i; }, get length() { return pages.length; } };
+
+  const m = /^#p(\d+)$/.exec(location.hash);
+  show(m ? Number(m[1]) - 1 : 0);
+})();
+</script>
+</body>
+</html>
