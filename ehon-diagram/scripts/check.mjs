@@ -252,9 +252,14 @@ function inspectPage({ pageIndex, viewport }) {
   });
 
   // コントラスト（薄めた要素は対象外）
+  // 絵本モード（data-illust）の図は紙の色の上に描く。札の文字は紙と、コマ番号は番号の丸と比べる
+  const illust = page.hasAttribute('data-illust');
+  const paperEl = illust && fig.querySelector('.paper');
+  const paperBg = paperEl ? toRGB(getComputedStyle(paperEl).fill) : null;
   texts.filter(t => !isDim(t)).forEach(t => {
     const fg = toRGB(getComputedStyle(t).fill);
-    let bg = pageBg;
+    let bg = paperBg || pageBg;
+    if (illust && t.classList.contains('num')) { const dot = t.previousElementSibling; const f = dot && toRGB(getComputedStyle(dot).fill); if (f) bg = f; }
     const n = t.closest('.node'); const s = n && nodeShape.get(n);
     if (s && !t.classList.contains('name')) { const f = toRGB(getComputedStyle(s).fill); if (f && f.a > 0.5) bg = f; }
     if (!fg || !bg) return;
@@ -305,14 +310,34 @@ function inspectBook() {
   const vb = pages.map(p => p.querySelector('svg.fig')?.getAttribute('viewBox') || null);
   // 基準は、表現を切り替えないページのうち最も高い viewBox（ズームインの中身の帯を含む）。他はその上下の切り落とし
   const num = v => v.trim().split(/[\s,]+/).map(Number);
-  const cand = vb.filter((v, k) => v && !pages[k].hasAttribute('data-switch'));
+  const free = k => pages[k].hasAttribute('data-switch') || pages[k].hasAttribute('data-illust');
+  const cand = vb.filter((v, k) => v && !free(k));
   const base = cand.reduce((a, v) => (!a || num(v)[3] > num(a)[3] ? v : a), null);
   vb.forEach((v, k) => {
     if (!v) { add('error', 'viewBox', 'svg.fig に viewBox がない', k + 1); return; }
-    if (pages[k].hasAttribute('data-switch') || v === base) return;
+    if (free(k) || v === base) return;
     const [x, y, w, h] = num(v), [bx, by, bw, bh] = num(base);
     const cropped = x === bx && w === bw && y >= by && y + h <= by + bh;
     if (!cropped) add('error', 'viewBox', `viewBox "${v}" が基準 "${base}" と違う（座標をそろえる。空席の切り落としは上下だけ。別の見方なら data-switch）`, k + 1);
+  });
+  // 絵本モード（data-illust）：具体の場面のページだけを、コマ割りの絵で描く（SKILL.md「絵本モード」）
+  const ill = pages.filter(p => p.hasAttribute('data-illust'));
+  if (ill.length > 3) add('warn', '絵本モード', `data-illust のページが ${ill.length} 枚（具体の場面のページだけにする。目安は2枚）`);
+  ill.forEach(p => {
+    const k = pages.indexOf(p) + 1;
+    if (!p.hasAttribute('data-concrete')) add('warn', '絵本モード', 'data-illust が具体の場面のページ（data-concrete）でない（地図・ズームイン・つまりのページは記号の図で描く）', k);
+    const komas = [...p.querySelectorAll('svg.fig svg.koma')];
+    if (komas.length < 2 || komas.length > 4) add('warn', '絵本モード', `コマが ${komas.length} 個（2〜4コマにする）`, k);
+    komas.forEach((km, j) => {
+      const n = km.querySelector('text.narr[data-n]');
+      if (!n) add('warn', '絵本モード', `${j + 1} コマ目に語りの札（text.narr data-n）がない`, k);
+      else {
+        if (n.dataset.n !== String(j + 1)) add('warn', '絵本モード', `${j + 1} コマ目の番号が data-n="${n.dataset.n}"（読む順に 1 から振る。コマは左上から右下へ並べる）`, k);
+        const len = n.textContent.trim().length;
+        if (len > 18) add('warn', '絵本モード', `語りの札が ${len} 字「${n.textContent.trim().slice(0, 10)}…」（18字までの1文。主語＋動詞）`, k);
+      }
+    });
+    if (!p.querySelector('svg.fig .flow')) add('warn', '絵本モード', 'コマをまたぐ流れ（.flow）がない（渡る物の動きを、色の意味どおりの矢印で描く）', k);
   });
   const sw = pages.filter(p => p.hasAttribute('data-switch')).length;
   if (sw > 2) add('warn', '表現の切り替え', `data-switch のページが ${sw} 枚（1冊に1〜2ページまで）`);
@@ -334,7 +359,7 @@ function inspectBook() {
 
   // テンプレートの版
   const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
-  if (ver < 4) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 4）。template.html から写し直す`);
+  if (ver < 5) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 5）。template.html から写し直す`);
   // 省いたこと（最後のページ）
   const last = pages[pages.length - 1];
   if (pages.length >= 3 && !last.querySelector('.omitted')) add('warn', '省いたこと', '最後のページに「この絵本で省いたこと」（ul.omitted）がない。省いたものがなければ「なし」と書く', pages.length);
