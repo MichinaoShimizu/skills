@@ -42,8 +42,9 @@ CSS = r"""
   header.book-head { max-width: 1120px; }
 
   /* ---- 本の大きさ：黄金比 ----
-     1ページは 幅1 : 高さ1.618（黄金比）。表紙・中のページ・裏表紙を同じ大きさにそろえ、めくっても大きさが跳ばない。
-     スマホ幅では幅いっぱい（図が 360 の幅をほぼ保ち、文字が小さくならない）。見開きは同じ紙を2枚並べる */
+     見開き（幅 900px 以上）は、開いた本が 横1.618 : 縦1 の横長の黄金比。1ページはその半分（表紙・裏表紙も同じ大きさ）。
+     スマホ幅は1ページずつなので、1ページを 横1 : 縦1.618 の縦長の黄金比にする（横長だと文字が小さくなりすぎる）。
+     スマホ幅では幅いっぱい（図が 360 の幅をほぼ保ち、文字が小さくならない）。どのページも同じ大きさで、めくっても跳ばない */
   :root { --phi: 1.618; --page-w: min(calc(100vw - 20px), 560px); --page-h: calc(var(--page-w) * var(--phi)); }
   /* 黄金比の高さに収まらないページがあるときは、スクリプトが全部の紙を一番高いページにそろえる（--sheet-h）。紙の大きさは本の中で変えない */
   main#book { width: calc(var(--page-w) + 8px); max-width: none; margin: 0 auto; position: relative; perspective: 2400px; padding: 6px 8px 96px 0; box-sizing: content-box; }
@@ -95,8 +96,8 @@ CSS = r"""
 
   /* 見開き（幅 900px 以上）：左に絵、右に文。表紙と裏表紙は閉じた本として1枚で出す */
   @media (min-width: 900px) {
-    /* 1ページの高さは画面の高さに合わせ、幅はその 1/1.618。見開きは幅2枚分 */
-    :root { --page-w: max(320px, min(calc((100vh - 150px) / var(--phi)), calc((100vw - 64px) / 2), 580px)); }
+    /* 開いた本（見開き）を 横1.618 : 縦1 にする。高さは画面に合わせ、1ページの幅は 高さ×1.618÷2 */
+    :root { --page-h: max(400px, min(calc(100vh - 150px), calc((100vw - 64px) / var(--phi)), 720px)); --page-w: calc(var(--page-h) * var(--phi) / 2); }
     main#book { width: calc(var(--page-w) * 2); padding: 16px 0 96px; }
     /* 閉じた本：表紙は綴じ目の右に、裏表紙は綴じ目の左に置き、本ごと寄せて真ん中に出す。開くと綴じ目が真ん中に来る */
     main#book[data-closed="front"] { transform: translateX(calc(var(--page-w) / -2)); }
