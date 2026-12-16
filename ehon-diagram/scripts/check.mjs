@@ -65,14 +65,31 @@ function inspectPage({ pageIndex, viewport }) {
   if (!page.querySelector('h2')) add('warn', '見出し', 'h2 の見出しがない');
   const caps = page.querySelectorAll('.caption');
   if (!caps.length) add('error', 'キャプション', '.caption がない（図のすぐ下に置く）');
+  // 文の数は .caption を複数置いても合計で数える（分けて置けば上限を超えられる抜け道をふさぐ）
+  let capSentences = 0;
   caps.forEach(c => {
     if (c.tagName === 'UL' || c.tagName === 'OL') {
       const n = c.querySelectorAll('li').length;
       if (n > 5) add('warn', 'キャプション', `箇条書きが ${n} 項目（5項目程度まで）`);
     } else {
-      const n = (c.textContent.trim().match(/[^。！？!?]+[。！？!?]?/g) || []).filter(s => s.trim()).length;
-      if (n > 2) add('warn', 'キャプション', `キャプションが ${n} 文（2文以内）`);
+      capSentences += (c.textContent.trim().match(/[^。！？!?]+[。！？!?]?/g) || []).filter(s => s.trim()).length;
     }
+  });
+  if (capSentences > 2) add('warn', 'キャプション', `キャプションが合わせて ${capSentences} 文（2文以内。.caption を分けても合計で数える）`);
+  // 図の下の大きな空白（viewBox の切り落とし忘れ）。中身の外接矩形と viewBox を比べる
+  figs.forEach(fig => {
+    const vbA = fig.viewBox && fig.viewBox.baseVal;
+    if (!vbA || !vbA.height) return;
+    let top = Infinity, bottom = -Infinity;
+    fig.querySelectorAll(':scope > *:not(defs):not(title):not(desc):not(style)').forEach(el => {
+      if (!visible(el) || typeof el.getBBox !== 'function') return;
+      const b = el.getBBox(); if (!b.width && !b.height) return;
+      top = Math.min(top, b.y); bottom = Math.max(bottom, b.y + b.height);
+    });
+    if (top === Infinity) return;
+    // 地図の上下の余白はふつう3割ほどある。中身の帯を切り落とし忘れたときの4割を超える空白だけを指摘する
+    const g = vbA.y + vbA.height - bottom;
+    if (g > vbA.height * 0.4 && g > 80) add('warn', '余白', `図の下に ${Math.round(g)} の空白（viewBox の高さの約${Math.round(g / vbA.height * 10)}割）。ほかのページの帯の場所なら、viewBox の下側を切り落とす`);
   });
   const ems = page.querySelectorAll('svg.fig .em');
   if (ems.length > 1) add('warn', '強調は1箇所', `.em が ${ems.length} 箇所`);
@@ -368,7 +385,11 @@ function inspectBook() {
         if (idx === 0 && j === 0 && el.classList.contains('caption') && DEICTIC.test(x)) add('warn', '文の規則', `キャプションが指示語で始まる「${x.slice(0, 12)}」（そのページだけで読める文にする）`, pg);
       });
     });
-    const text = [...p.querySelectorAll(':scope > h2, :scope > .caption, :scope > .note, svg.fig text')].map(e => e.textContent).join(' ');
+    // 図の文字は、カタカナの語を2つの text に分けて改行したとき（「ベンチ」「マーク」）は区切らずにつなぐ
+    const prose = [...p.querySelectorAll(':scope > h2, :scope > .caption, :scope > .note')].map(e => e.textContent).join(' ');
+    const KATA_END = /[\p{Script=Katakana}ー]$/u, KATA_START = /^[\p{Script=Katakana}ー]/u;
+    const svgText = [...p.querySelectorAll('svg.fig text')].map(e => e.textContent.trim()).reduce((acc, t) => acc + (KATA_END.test(acc) && KATA_START.test(t) ? '' : ' ') + t, '');
+    const text = prose + ' ' + svgText;
     // 具体ページ（data-concrete）は固有の呼び名を使うので除く。漢字・カタカナの続く語（「反対意見」の「意見」）の一部は数えない
     if (!p.hasAttribute('data-concrete')) terms.forEach(({ main, alts }) => alts.forEach(a => {
       const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -479,6 +500,9 @@ try {
       if (overflow > 1) all.push({ level: 'error', rule: 'はみ出し', msg: `横スクロールが出る（${overflow}px はみ出す）`, page: k + 1, where });
       const iss = await page.evaluate(inspectPage, { pageIndex: k, viewport: vp.name });
       iss.forEach(x => all.push({ ...x, page: k + 1, where }));
+      // 想定読者などの見出し行が行数の上限で「…」と切れていないか（切れると読者の定義が読めない）
+      const clipped = await page.evaluate(() => [...document.querySelectorAll('header.book-head .reader, header.book-head h1')].filter(e => e.scrollHeight > e.clientHeight + 2).map(e => e.textContent.trim().slice(0, 16)));
+      if (k === 0) clipped.forEach(t => all.push({ level: 'warn', rule: 'はみ出し', msg: `「${t}…」が行数の上限で切れる（短くする）`, where }));
       const shot = join(outDir, `p${String(k + 1).padStart(2, '0')}-${vp.name}-${theme}.png`);
       // 固定のページ送りが本文の末尾を隠さないよう、撮るときだけ流れの中に置く
       await page.addStyleTag({ content: 'nav.pager{position:static!important}' });
