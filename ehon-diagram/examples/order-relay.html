@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ehon-template" content="4">
+<title>注文は3人のリレーで届く</title>
+<meta name="ehon-terms" content="注文書:注文票,発注書; 倉庫:物流センター; 荷物:配送物">
+<meta name="claude:search" content="ネット通販の注文が届くまでを、8ページのページめくり式の絵本図解にしたサンプル。前へ・次へのボタンや矢印キーでめくり、人・お店・倉庫の形と矢印で注文書と荷物の流れを追う。具体的な場面から全体の地図、ズームイン、抽象化、別の例への当てはめへと進むストーリーボード型の図解。">
+<!--
+  ehon-diagram テンプレート
+  - ページは <section class="page"> を並べるだけ。めくり・キーボード・ミニマップ・ページ番号は下のスクリプトが付ける
+  - 図の色は必ず CSS 変数（--hero 等）か色クラス（.hero 等）で指定する。#hex を SVG に直接書かない（ダークテーマで崩れる）
+  - マークアップの約束は SKILL.md「Step 6 描く ＞ マークアップの約束」を参照。scripts/check.mjs はこの約束を前提に検査する
+-->
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --line: #8c959f; --panel: #f6f8fa;
+    --hero: #0969da; --ext: #6e7781; --bad: #cf222e; --good: #1a7f37; --supp: #8250df;
+    --hero-bg: #ddf4ff; --ext-bg: #f6f8fa; --bad-bg: #ffebe9; --good-bg: #dafbe1; --supp-bg: #fbefff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #6e7681; --panel: #161b22;
+      --hero: #4493f8; --ext: #9198a1; --bad: #f85149; --good: #3fb950; --supp: #ab7df8;
+      --hero-bg: #0c2d6b; --ext-bg: #21262d; --bad-bg: #4c1d1d; --good-bg: #0f3d1e; --supp-bg: #3c1e70;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #6e7681; --panel: #161b22;
+    --hero: #4493f8; --ext: #9198a1; --bad: #f85149; --good: #3fb950; --supp: #ab7df8;
+    --hero-bg: #0c2d6b; --ext-bg: #21262d; --bad-bg: #4c1d1d; --good-bg: #0f3d1e; --supp-bg: #3c1e70;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; line-height: 1.6; }
+  /* ミニマップの有無でページの高さが変わらないよう、ヘッダーの高さを固定する */
+  header.book-head { max-width: 760px; margin: 0 auto; padding: 12px 16px 0; color: var(--muted); font-size: 13px; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; min-height: 64px; }
+  header.book-head .reader { flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  main#book { max-width: 760px; margin: 0 auto; padding: 8px 16px 96px; }
+
+  section.page { display: none; }
+  section.page.is-current { display: block; }
+  section.page > h2 { font-size: 20px; margin: 8px 0 4px; line-height: 1.4; }
+  section.page > .kicker { font-size: 12px; color: var(--muted); margin: 0; }
+
+  /* 縦長の図でもキャプションが図のそばに来るよう、高さにも上限を置く */
+  svg.fig { display: block; width: 100%; max-width: 560px; max-height: 62vh; height: auto; margin: 8px auto; overflow: visible; }
+  svg.fig text { fill: var(--fg); font-size: 13px; }
+  svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 11px; }
+  svg.fig text.label { fill: var(--muted); }
+
+  /* 運ぶ物のアイコンとチップの既定の色（色クラスで上書きする） */
+  svg.fig .icon, svg.fig .chip > circle { stroke: var(--line); }
+
+  /* 色クラス：形の枠と線。text に付けたときは文字の色になる */
+  svg.fig .hero { stroke: var(--hero); } svg.fig .hero.fill { fill: var(--hero-bg); }
+  svg.fig .ext  { stroke: var(--ext); }  svg.fig .ext.fill  { fill: var(--ext-bg); }
+  svg.fig .bad  { stroke: var(--bad); }  svg.fig .bad.fill  { fill: var(--bad-bg); }
+  svg.fig .good { stroke: var(--good); } svg.fig .good.fill { fill: var(--good-bg); }
+  svg.fig .supp { stroke: var(--supp); stroke-dasharray: 4 3; } svg.fig .supp.fill { fill: var(--supp-bg); }
+  svg.fig text:is(.hero, .ext, .bad, .good, .supp) { stroke: none; stroke-dasharray: none; }
+  svg.fig text.hero { fill: var(--hero); } svg.fig text.ext { fill: var(--ext); } svg.fig text.bad { fill: var(--bad); }
+  svg.fig text.good { fill: var(--good); } svg.fig text.supp { fill: var(--supp); }
+  svg.fig .node > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  svg.fig .node > :is(rect, circle, ellipse, polygon, path, use):not(.fill) { fill: var(--bg); }
+  svg.fig use:not(.fill) { fill: var(--bg); }
+  svg.fig use { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* 形の部品（symbol）の中の細部の線。塗らない */
+  #ehon-defs .ln { fill: none; }
+
+  svg.fig .arrow { fill: none; stroke: var(--line); stroke-width: 2; }
+  svg.fig .arrow.hero { stroke: var(--hero); } svg.fig .arrow.bad { stroke: var(--bad); }
+  svg.fig .arrow.good { stroke: var(--good); } svg.fig .arrow.ext { stroke: var(--ext); }
+  svg.fig .arrow.supp { stroke: var(--supp); }
+  svg.fig .icon { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  svg.fig .chip > circle { fill: var(--bg); stroke-width: 1.6; }
+
+  /* 薄める・強調する（強調は1ページ1箇所まで） */
+  svg.fig .dim { opacity: .28; }
+  svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 3.5; }
+
+  .caption { font-size: 16px; margin: 4px 0; }
+  ul.caption { padding-left: 1.2em; }
+  .note { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); padding: 2px 8px; margin: 8px 0; }
+  .note.supp { border-left-color: var(--supp); }
+  .note.supp::before { content: "補足（原文外）"; display: block; font-size: 11px; color: var(--supp); font-weight: 600; }
+  ul.omitted { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line); margin: 8px 0; padding: 2px 8px 2px 1.6em; }
+  ul.omitted::before { content: "この絵本で省いたこと"; display: block; margin-left: -1em; font-size: 11px; font-weight: 600; }
+  .more { font-size: 12px; color: var(--muted); margin: 8px 0; overflow-wrap: anywhere; }
+  .more::before { content: "詳しくは："; font-weight: 600; }
+  .reader { font-size: 12px; color: var(--muted); }
+  .src { font-size: 11px; color: var(--muted); margin: 4px 0 0; }
+
+  /* ミニマップ（「今ここ」） */
+  .minimap { width: 96px; flex: none; }
+  .minimap[hidden] { display: block; visibility: hidden; }
+  .minimap::after { content: "いまの場所"; display: block; font-size: 10px; text-align: center; color: var(--muted); }
+  .minimap svg.fig { width: 100%; height: auto; max-height: 56px; display: block; margin: 0; }
+  .minimap text, .minimap .chip, .minimap .icon, .minimap .label { display: none; }
+  .minimap .node > :is(rect, circle, ellipse, polygon, path, use) { opacity: .35; }
+  .minimap .node.here > :is(rect, circle, ellipse, polygon, path, use) { opacity: 1; stroke-width: 6; }
+  .minimap .arrow { opacity: .35; }
+
+  nav.pager { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); }
+  nav.pager .inner { max-width: 760px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  nav.pager button { font: inherit; font-size: 15px; padding: 8px 16px; min-width: 88px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  nav.pager button:disabled { opacity: .4; cursor: default; }
+  nav.pager .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- 全ページ共通の部品：矢印の先端（色ごとに1つ）と、言葉の意味を表す形（symbol） -->
+<svg id="ehon-defs" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--line)"/></marker>
+    <marker id="ah-hero" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--hero)"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--bad)"/></marker>
+    <!--
+      言葉の意味を表す形。使い方: <use class="hero" href="#s-shop" x=".." y=".." width="60" height="60"/>
+      - 64×64 の枠に、線だけで描く。外形は use の塗り（既定は背景色）で塗られ、.ln の細部は塗らない
+      - 色は use 側の色クラスで決まる。symbol の中に色を書かない
+      - 足すときも同じ作り（64×64・線だけ・線は10本程度まで）にする
+    -->
+    <symbol id="s-person" viewBox="0 0 64 64"><circle cx="32" cy="18" r="10"/><path d="M12,58 C12,38 52,38 52,58 Z"/></symbol>
+    <symbol id="s-people" viewBox="0 0 64 64"><circle cx="22" cy="20" r="8"/><path d="M6,54 C6,36 38,36 38,54 Z"/><circle cx="44" cy="22" r="7"/><path d="M40,36 C52,34 60,42 60,54 H40"/></symbol>
+    <symbol id="s-shop" viewBox="0 0 64 64"><path d="M12,26 V58 H52 V26"/><path d="M8,26 L14,8 H50 L56,26 Z"/><path class="ln" d="M27,58 V40 H37 V58 M8,26 H56"/></symbol>
+    <symbol id="s-warehouse" viewBox="0 0 64 64"><path d="M6,26 L32,8 L58,26 V58 H6 Z"/><path class="ln" d="M18,58 V36 H46 V58 M18,43 H46 M18,50 H46"/></symbol>
+    <symbol id="s-office" viewBox="0 0 64 64"><path d="M14,58 V8 H50 V58 Z"/><path class="ln" d="M22,16 H28 M36,16 H42 M22,26 H28 M36,26 H42 M22,36 H28 M36,36 H42 M28,58 V48 H36 V58"/></symbol>
+    <symbol id="s-doc" viewBox="0 0 64 64"><path d="M14,6 H40 L52,18 V58 H14 Z"/><path class="ln" d="M40,6 V18 H52 M22,30 H44 M22,38 H44 M22,46 H36"/></symbol>
+    <symbol id="s-db" viewBox="0 0 64 64"><path d="M10,14 C10,4 54,4 54,14 V50 C54,60 10,60 10,50 Z"/><path class="ln" d="M10,14 C10,24 54,24 54,14 M10,32 C10,42 54,42 54,32"/></symbol>
+    <symbol id="s-money" viewBox="0 0 64 64"><circle cx="32" cy="32" r="25"/><path class="ln" d="M23,19 L32,31 L41,19 M32,31 V46 M24,33 H40 M24,40 H40"/></symbol>
+    <symbol id="s-key" viewBox="0 0 64 64"><circle cx="20" cy="32" r="12"/><path class="ln" d="M32,32 H58 M50,32 V41 M57,32 V39"/><circle class="ln" cx="18" cy="32" r="3"/></symbol>
+    <symbol id="s-clock" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/><path class="ln" d="M32,15 V32 L43,39"/></symbol>
+    <symbol id="s-calendar" viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="46" rx="4"/><path class="ln" d="M8,25 H56 M20,6 V17 M44,6 V17 M18,35 H24 M30,35 H36 M42,35 H48 M18,46 H24 M30,46 H36"/></symbol>
+    <symbol id="s-phone" viewBox="0 0 64 64"><rect x="18" y="4" width="28" height="56" rx="6"/><path class="ln" d="M28,52 H36"/></symbol>
+    <symbol id="s-computer" viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="34" rx="3"/><path class="ln" d="M22,56 H42 M32,44 V56"/></symbol>
+    <symbol id="s-server" viewBox="0 0 64 64"><rect x="10" y="8" width="44" height="22" rx="3"/><rect x="10" y="34" width="44" height="22" rx="3"/><path class="ln" d="M18,19 H22 M18,45 H22 M32,19 H46 M32,45 H46"/></symbol>
+    <symbol id="s-cloud" viewBox="0 0 64 64"><path d="M18,50 H48 C59,50 61,34 50,31 C50,19 35,15 31,24 C26,17 14,20 16,31 C5,33 6,50 18,50 Z"/></symbol>
+    <symbol id="s-shield" viewBox="0 0 64 64"><path d="M32,5 L54,13 V30 C54,46 44,54 32,59 C20,54 10,46 10,30 V13 Z"/><path class="ln" d="M22,32 L30,40 L44,24"/></symbol>
+    <symbol id="s-lock" viewBox="0 0 64 64"><path class="ln" d="M20,28 V20 C20,6 44,6 44,20 V28"/><rect x="12" y="28" width="40" height="30" rx="4"/><path class="ln" d="M32,40 V47"/></symbol>
+    <symbol id="s-box" viewBox="0 0 64 64"><path d="M8,20 L32,8 L56,20 V48 L32,60 L8,48 Z"/><path class="ln" d="M8,20 L32,32 L56,20 M32,32 V60"/></symbol>
+    <symbol id="s-mail" viewBox="0 0 64 64"><rect x="6" y="14" width="52" height="36" rx="3"/><path class="ln" d="M7,16 L32,36 L57,16"/></symbol>
+    <symbol id="s-chat" viewBox="0 0 64 64"><path d="M8,10 H56 V42 H28 L16,54 V42 H8 Z"/><path class="ln" d="M18,22 H46 M18,31 H38"/></symbol>
+    <symbol id="s-door" viewBox="0 0 64 64"><rect x="16" y="6" width="32" height="52" rx="2"/><path class="ln" d="M39,32 H42 M8,58 H56"/></symbol>
+    <symbol id="s-warning" viewBox="0 0 64 64"><path d="M32,6 L60,56 H4 Z"/><path class="ln" d="M32,24 V40 M32,47 V48"/></symbol>
+    <symbol id="s-gear" viewBox="0 0 64 64"><path d="M28,4 H36 L38,12 L45,15 L52,10 L58,16 L53,23 L56,30 L62,32 V36 L56,38 L53,45 L58,52 L52,58 L45,53 L38,56 L36,62 H28 L26,56 L19,53 L12,58 L6,52 L11,45 L8,38 L2,36 V32 L8,30 L11,23 L6,16 L12,10 L19,15 L26,12 Z" transform="translate(0,-1)"/><circle class="ln" cx="32" cy="33" r="9"/></symbol>
+    <symbol id="s-agent" viewBox="0 0 64 64"><rect x="12" y="18" width="40" height="34" rx="8"/><path class="ln" d="M32,18 V9 M24,32 V36 M40,32 V36 M25,44 H39 M12,33 H6 M52,33 H58"/><circle class="ln" cx="32" cy="7" r="2.5"/></symbol>
+    <symbol id="s-decision" viewBox="0 0 64 64"><path d="M32,4 L60,32 L32,60 L4,32 Z"/></symbol>
+    <marker id="ah-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ext)"/></marker>
+    <marker id="ah-supp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--supp)"/></marker>
+    <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--good)"/></marker>
+  </defs>
+</svg>
+
+<header class="book-head">
+  <span class="reader">想定読者: 通販の仕組みに初めて触れる人／架空の仕様書から作ったサンプル</span>
+  <div class="minimap" aria-hidden="true"></div>
+</header>
+
+<main id="book">
+    <section class="page" data-role="表紙">
+    <p class="kicker">表紙</p>
+    <h2>注文は3人のリレーで届く</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="お客さん、お店、倉庫が左から右に並ぶ">
+      <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g><g class="node" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text></g>
+    </svg>
+    <p class="caption">ネットで頼んだ品物は、お客さん・お店・倉庫の3人が順に手渡して届きます。</p>
+  </section>
+
+  <section class="page" data-role="登場人物" data-source="第1章 用語">
+    <p class="kicker">登場人物</p>
+    <h2>お客さん・お店・倉庫の3人を覚える</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="人の形のお客さん、店の形のお店、倉庫の形の倉庫">
+      <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g><g class="node" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text></g>
+    </svg>
+    <ul class="caption"><li><b>お客さん</b>：品物を頼む人。この絵本の主人公</li><li><b>お店</b>：注文を受け、在庫を確かめる</li><li><b>倉庫</b>：品物を箱に詰めて送る</li></ul>
+  </section>
+
+  <section class="page" data-role="はじまりの場面" data-concrete data-source="第1章 利用例">
+    <p class="kicker">はじまりの場面</p>
+    <h2>田中さんが本を1冊頼む</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="田中さんから書店へ本の注文、書店から倉庫へ">
+      <g class="node" data-block="customer"><use class="hero" href="#s-phone" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">田中さんのスマホ</text></g><g class="node" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">あおば書店</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">川口倉庫</text></g><path class="arrow hero" d="M94,80 L146,80" marker-end="url(#ah-hero)"/><path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/><g class="chip"><circle class="hero" cx="120" cy="80" r="11"/><path class="icon hero" d="M115,73 H125 V87 H115 Z M118,73 V87"/></g><g class="chip"><circle class="hero" cx="240" cy="80" r="11"/><path class="icon hero" d="M235,73 H245 V87 H235 Z M238,73 V87"/></g><text class="label" x="120" y="60" text-anchor="middle">本1冊</text><text class="label" x="240" y="60" text-anchor="middle">本1冊</text>
+    </svg>
+    <p class="caption">田中さんがスマホで本を1冊頼むと、注文はあおば書店から川口倉庫へ渡ります。</p>
+  </section>
+
+  <section class="page" data-role="全体の地図" data-overview data-source="第1章 注文の流れ">
+    <p class="kicker">全体の地図</p>
+    <h2>注文書が右へ、荷物が左へ動く</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="注文書が右へ渡り、荷物が下の矢印で左へ戻る">
+      <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g><g class="node" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text></g><path class="arrow hero" d="M94,80 L146,80" marker-end="url(#ah-hero)"/><path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/><g class="chip"><circle class="hero" cx="120" cy="80" r="11"/><path class="icon hero" d="M115,73 H122 L126,77 V87 H115 Z"/></g><g class="chip"><circle class="hero" cx="240" cy="80" r="11"/><path class="icon hero" d="M235,73 H242 L246,77 V87 H235 Z"/></g><text class="label" x="120" y="60" text-anchor="middle">注文書</text><text class="label" x="240" y="60" text-anchor="middle">注文書</text><path class="arrow good" d="M300,152 Q300,176 180,176 Q60,176 60,146" marker-end="url(#ah-good)"/><g class="chip"><circle class="good" cx="270" cy="170" r="11"/><path class="icon good" d="M264,167 L270,164 L276,167 V174 L270,177 L264,174 Z M264,167 L270,170 L276,167 M270,170 V177"/></g><text class="label" x="180" y="196" text-anchor="middle">荷物</text>
+    </svg>
+    <p class="caption">注文書は右へ渡り、荷物は倉庫からお客さんへ戻ります。</p>
+  </section>
+
+  <section class="page" data-role="ズームイン" data-map="shop" data-source="第2章 在庫の確認">
+    <p class="kicker">ズームイン 1／お店</p>
+    <h2>お店は在庫を確かめてから倉庫に頼む</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="お店が強調され、在庫があるときだけ倉庫へ矢印が出る">
+      <g class="node dim" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g><g class="node em" data-block="shop"><use class="hero fill" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text><text class="name" x="180" y="144" text-anchor="middle">在庫を見る</text></g><g class="node dim" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text></g><path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/><g class="chip"><circle class="hero" cx="240" cy="80" r="11"/><path class="icon hero" d="M235,73 H242 L246,77 V87 H235 Z"/></g><text class="label" x="240" y="60" text-anchor="middle">在庫あり</text>
+    </svg>
+    <p class="caption">お店は在庫があるときだけ、倉庫に注文書を回します。</p>
+    <p class="note">注：在庫がないときは、お客さんに「取り寄せ」か「取り消し」を選んでもらう（第2章 2.3）。</p>
+  </section>
+
+  <section class="page" data-role="ズームイン" data-map="warehouse" data-source="第3章 発送">
+    <p class="kicker">ズームイン 2／倉庫</p>
+    <h2>倉庫は箱に詰めてお客さんへ送る</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="倉庫が強調され、荷物の矢印がお客さんへ戻る">
+      <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g><g class="node dim" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text></g><g class="node em" data-block="warehouse"><use class="good fill" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text><text class="name" x="300" y="144" text-anchor="middle">箱に詰める</text></g><path class="arrow good" d="M300,152 Q300,176 180,176 Q60,176 60,146" marker-end="url(#ah-good)"/><g class="chip"><circle class="good" cx="270" cy="170" r="11"/><path class="icon good" d="M264,167 L270,164 L276,167 V174 L270,177 L264,174 Z M264,167 L270,170 L276,167 M270,170 V177"/></g><text class="label" x="180" y="196" text-anchor="middle">荷物</text>
+    </svg>
+    <p class="caption">倉庫は品物を箱に詰め、お店を通さずお客さんへ直接送ります。</p>
+    <p class="note supp">宅配業者が運ぶ区間は原文に書かれていないため、この絵本では矢印1本にまとめた。</p>
+  </section>
+
+  <section class="page" data-role="つまり" data-abstract data-source="第1章 まとめ">
+    <p class="kicker">つまり</p>
+    <h2>頼む・受ける・用意するの3役に分かれる</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="3つの枠が並び、依頼が右へ、モノが左へ動く">
+      <g class="node" data-block="customer"><rect class="hero" x="30" y="50" width="60" height="60" rx="10"/><text class="name" x="60" y="128" text-anchor="middle">頼む人</text></g><g class="node" data-block="shop"><rect class="ext" x="150" y="50" width="60" height="60" rx="10"/><text class="name" x="180" y="128" text-anchor="middle">受け付ける人</text></g><g class="node" data-block="warehouse"><rect class="ext" x="270" y="50" width="60" height="60" rx="10"/><text class="name" x="300" y="128" text-anchor="middle">用意する人</text></g><path class="arrow hero" d="M94,80 L146,80" marker-end="url(#ah-hero)"/><path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/><text class="label" x="120" y="64" text-anchor="middle">依頼</text><text class="label" x="240" y="64" text-anchor="middle">依頼</text><path class="arrow good" d="M300,152 Q300,176 180,176 Q60,176 60,146" marker-end="url(#ah-good)"/><text class="label" x="180" y="196" text-anchor="middle">モノ</text>
+    </svg>
+    <p class="caption">名前を外すと、依頼は右へ流れ、モノは左へ直接戻る、という形が残ります。</p>
+  </section>
+
+  <section class="page" data-role="おしまい" data-concrete data-source="第1章 まとめ">
+    <p class="kicker">おしまい</p>
+    <h2>図書館の取り寄せも同じリレー</h2>
+    <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="利用者からカウンター、書庫へ取り寄せ票、書庫から本が戻る">
+      <g class="node" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">利用者</text></g><g class="node" data-block="shop"><use class="ext" href="#s-door" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">カウンター</text></g><g class="node" data-block="warehouse"><use class="ext" href="#s-office" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">書庫</text></g><path class="arrow hero" d="M94,80 L146,80" marker-end="url(#ah-hero)"/><path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/><g class="chip"><circle class="hero" cx="120" cy="80" r="11"/><path class="icon hero" d="M115,73 H122 L126,77 V87 H115 Z"/></g><g class="chip"><circle class="hero" cx="240" cy="80" r="11"/><path class="icon hero" d="M235,73 H242 L246,77 V87 H235 Z"/></g><text class="label" x="120" y="60" text-anchor="middle">取り寄せ票</text><text class="label" x="240" y="60" text-anchor="middle">取り寄せ票</text><path class="arrow good" d="M300,152 Q300,176 180,176 Q60,176 60,146" marker-end="url(#ah-good)"/><g class="chip"><circle class="good" cx="270" cy="170" r="11"/><path class="icon good" d="M265,163 H275 V177 H265 Z M268,163 V177"/></g><text class="label" x="180" y="196" text-anchor="middle">本</text>
+    </svg>
+    <p class="caption">頼む人・受け付ける人・用意する人がそろえば、どんな取り寄せも同じ形で読めます。</p>
+    <ul class="omitted"><li>支払いの手順（原文 第4章）</li><li>返品の受け付け（原文 第5章）</li></ul>
+  </section>
+
+</main>
+
+<nav class="pager" aria-label="ページ送り">
+  <div class="inner">
+    <button type="button" id="prev">← 前へ</button>
+    <span class="count" id="count" aria-live="polite"></span>
+    <button type="button" id="next">次へ →</button>
+  </div>
+</nav>
+
+<script>
+(() => {
+  const pages = [...document.querySelectorAll('section.page')];
+  const prev = document.getElementById('prev');
+  const next = document.getElementById('next');
+  const count = document.getElementById('count');
+  const minimap = document.querySelector('.minimap');
+  const overview = document.querySelector('section.page[data-overview] svg.fig');
+  let i = 0;
+
+  // data-source（原文のどこに当たるか）をページ末尾に出す
+  pages.forEach(p => {
+    if (!p.dataset.source || p.querySelector(':scope > .src')) return;
+    const el = document.createElement('p');
+    el.className = 'src';
+    el.textContent = `原文: ${p.dataset.source}`;
+    p.appendChild(el);
+  });
+
+  function drawMinimap(page) {
+    minimap.textContent = '';
+    const target = page.dataset.map;
+    if (!overview || !target) { minimap.hidden = true; return; }
+    const mini = overview.cloneNode(true);
+    mini.classList.add('mini');
+    mini.setAttribute('aria-hidden', 'true');
+    mini.querySelectorAll('[data-block]').forEach(n => n.classList.toggle('here', n.dataset.block === target));
+    minimap.appendChild(mini);
+    minimap.hidden = false;
+  }
+
+  function show(n) {
+    i = Math.max(0, Math.min(pages.length - 1, n));
+    pages.forEach((p, k) => p.classList.toggle('is-current', k === i));
+    prev.disabled = i === 0;
+    next.disabled = i === pages.length - 1;
+    count.textContent = `${i + 1} / ${pages.length}`;
+    drawMinimap(pages[i]);
+    if (location.hash !== `#p${i + 1}`) history.replaceState(null, '', `#p${i + 1}`);
+  }
+
+  prev.addEventListener('click', () => show(i - 1));
+  next.addEventListener('click', () => show(i + 1));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') show(i - 1);
+    if (e.key === 'ArrowRight') show(i + 1);
+  });
+  // 検査スクリプト（scripts/check.mjs）から使う
+  window.ehon = { show, get index() { return i; }, get length() { return pages.length; } };
+
+  const m = /^#p(\d+)$/.exec(location.hash);
+  show(m ? Number(m[1]) - 1 : 0);
+})();
+</script>
+</body>
+</html>
