@@ -27,17 +27,21 @@ def arm(pts):
     return limb(pts, 'var(--shirt)') + both('k-skin', C(x, y, 2.8), True)
 
 def head(cx, cy, look=0):
+    # 頭を大きめにして、ゆるくかわいい頭身にする（あごを支点に拡大）
+    return f'<g transform="translate({cx} {cy+9}) scale(1.45) translate({-cx} {-(cy+9)})">' + _head(cx, cy, look) + '</g>'
+
+def _head(cx, cy, look=0):
     s = both('k-skin', C(cx, cy, 9))
     # 髪型は use の class（.il-bob / .il-cap）で切り替える。既定は短髪
     short = f'M{cx-9.5},{cy+1} C{cx-11},{cy-12} {cx+11},{cy-14} {cx+9.5},{cy+1} C{cx+6},{cy-5} {cx-2},{cy-7} {cx-9.5},{cy+1} Z'
     bob = f'M{cx-10},{cy+7} C{cx-13},{cy-14} {cx+13},{cy-14} {cx+10},{cy+7} L{cx+7},{cy+7} C{cx+8},{cy-3} {cx+2},{cy-5} {cx-1},{cy-6} C{cx-4},{cy-3} {cx-7},{cy-2} {cx-7},{cy+7} Z'
-    cap = f'M{cx-10},{cy-1} C{cx-10},{cy-13} {cx+10},{cy-13} {cx+10},{cy-1} L{cx+16},{cy} L{cx+10},{cy+1} Z'
+    cap = f'M{cx-10},{cy-1} C{cx-10},{cy-13} {cx+10},{cy-13} {cx+10},{cy-1} L{cx+13.5},{cy} L{cx+10},{cy+1} Z'
     s += f'<g style="display:var(--h-short,inline)">{wash("k-hair", short)}{ink(short, True)}</g>'
     s += f'<g style="display:var(--h-bob,none)">{wash("k-hair", bob)}{ink(bob, True)}</g>'
     s += f'<g style="display:var(--h-cap,none)">{both("k-cap", cap, True)}</g>'
-    s += f'<circle class="k-ink" cx="{cx-3.2+look}" cy="{cy+1}" r="1.1"/><circle class="k-ink" cx="{cx+3.2+look}" cy="{cy+1}" r="1.1"/>'
-    s += f'<circle class="k-cheek" cx="{cx-5.5+look}" cy="{cy+4}" r="1.8"/><circle class="k-cheek" cx="{cx+5.5+look}" cy="{cy+4}" r="1.8"/>'
-    s += ink(f'M{cx-1.8+look},{cy+4.5} Q{cx+look},{cy+6.2} {cx+1.8+look},{cy+4.5}', True)
+    s += f'<circle class="k-ink" cx="{cx-3.8+look}" cy="{cy+2}" r="0.95"/><circle class="k-ink" cx="{cx+3.8+look}" cy="{cy+2}" r="0.95"/>'
+    s += f'<ellipse class="k-cheek" cx="{cx-5.6+look}" cy="{cy+4.6}" rx="1.9" ry="1.1"/><ellipse class="k-cheek" cx="{cx+5.6+look}" cy="{cy+4.6}" rx="1.9" ry="1.1"/>'
+    s += ink(f'M{cx-1+look},{cy+4} Q{cx+look},{cy+5.1} {cx+1+look},{cy+4}', True)
     return s
 
 def torso(cx, top, w=24, h=32):
@@ -80,26 +84,26 @@ def sym(id_, vb, body, par=''):
 
 PEOPLE = {
     # 立つ（腕を下ろす）。手の位置: なし
-    'il-stand': legs(20, 62) + torso(20, 30) + head(20, 18) + arm([(11, 38), (8, 50), (9, 60)]) + arm([(29, 38), (32, 50), (31, 60)]),
-    # 差し出す（右手が (44,46) にある。そこに小物を置く）
-    'il-give': legs(20, 62) + torso(20, 30) + head(20, 18, 2) + arm([(11, 38), (8, 50), (9, 60)]) + arm([(29, 38), (36, 46), (44, 46)]),
-    # 両手で胸の前に持つ（手の位置 (20,50)。小物を重ねる）
-    'il-hold': legs(20, 62) + torso(20, 30) + head(20, 18) + arm([(11, 38), (12, 50), (18, 52)]) + arm([(29, 38), (28, 50), (22, 52)]),
+    'il-stand': legs(20, 70, 16) + '<g transform="translate(0 16)">' + torso(20, 30, 24, 24) + head(20, 21) + arm([(11, 38), (8, 50), (9, 60)]) + arm([(29, 38), (32, 50), (31, 60)]) + '</g>',
+    # 差し出す（右手が (44,62) にある。そこに小物を置く）
+    'il-give': legs(20, 70, 16) + '<g transform="translate(0 16)">' + torso(20, 30, 24, 24) + head(20, 21, 2) + arm([(11, 38), (8, 50), (9, 60)]) + arm([(29, 38), (36, 46), (44, 46)]) + '</g>',
+    # 両手で胸の前に持つ（手の位置 (20,66)。小物を重ねる）
+    'il-hold': legs(20, 70, 16) + '<g transform="translate(0 16)">' + torso(20, 30, 24, 24) + head(20, 21) + arm([(11, 38), (12, 50), (18, 52)]) + arm([(29, 38), (28, 50), (22, 52)]) + '</g>',
     # 見る・読む（両手で胸の前に紙を持つ。紙は --item の色）
-    'il-read': legs(20, 62) + torso(20, 30) + head(20, 18, 1) + arm([(11, 38), (14, 50), (24, 50)]) + arm([(29, 38), (32, 46), (30, 46)]) + doc(30, 46, -8),
-    # 手を上に伸ばす（右手が (36,6)。棚から取る）
-    'il-reach': legs(20, 62) + torso(20, 30) + head(20, 18, 2) + arm([(11, 38), (8, 50), (9, 60)]) + arm([(29, 38), (34, 22), (36, 6)]),
+    'il-read': legs(20, 70, 16) + '<g transform="translate(0 16)">' + torso(20, 30, 24, 24) + head(20, 21, 1) + arm([(11, 38), (14, 50), (24, 50)]) + arm([(29, 38), (32, 46), (30, 46)]) + doc(30, 46, -8) + '</g>',
+    # 手を上に伸ばす（右手が (36,22)。棚から取る）
+    'il-reach': legs(20, 70, 16) + '<g transform="translate(0 16)">' + torso(20, 30, 24, 24) + head(20, 21, 2) + arm([(11, 38), (8, 50), (9, 60)]) + arm([(29, 38), (34, 22), (36, 6)]) + '</g>',
     # 箱を抱える
-    'il-carry': legs(20, 62) + torso(20, 30) + head(20, 18) + arm([(11, 38), (8, 50), (12, 56)]) + arm([(29, 38), (32, 50), (28, 56)]) + cbox(6, 44, 28, 18),
+    'il-carry': legs(20, 70, 16) + '<g transform="translate(0 16)">' + torso(20, 30, 24, 24) + head(20, 21) + arm([(11, 38), (8, 50), (12, 56)]) + arm([(29, 38), (32, 50), (28, 56)]) + cbox(6, 44, 28, 18) + '</g>',
     # 座ってスマホを見る（椅子・ソファの上に置く。腰は (22,68)）
     'il-sit-phone': (limb([(14, 68), (34, 68), (36, 88)], 'var(--pants)', 6.4) + limb([(22, 68), (40, 68), (42, 88)], 'var(--pants)', 6.4)
                      + both('k-shoe', 'M33,91 C33,86 42,86 42,91 Z M39,91 C39,86 48,86 48,91 Z', True)
-                     + torso(18, 38, 26, 32) + head(18, 26, 2)
+                     + torso(18, 42, 26, 28) + head(18, 32, 2)
                      + both('k-ink', R(32, 44, 12, 19)) + '<rect class="k-screen" x="33.5" y="46" width="9" height="15"/>'
                      + '<rect class="k-b1" x="35" y="48" width="5" height="6"/><rect x="34.5" y="56" width="7" height="3" style="fill:var(--item)"/>'
                      + arm([(9, 46), (14, 60), (32, 58)]) + arm([(27, 46), (32, 54), (36, 54)])),
     # 座って書く・入力する（机の向こうに置く。上半身だけ見える前提）
-    'il-sit-desk': torso(20, 34, 26, 34) + head(20, 22, 0) + arm([(10, 42), (12, 58), (24, 66)]) + arm([(30, 42), (34, 58), (30, 66)]),
+    'il-sit-desk': torso(20, 40, 26, 28) + head(20, 30, 0) + arm([(10, 42), (12, 58), (24, 66)]) + arm([(30, 42), (34, 58), (30, 66)]),
 }
 
 BG = {

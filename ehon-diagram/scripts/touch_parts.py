@@ -15,13 +15,15 @@ def p(cls, d): return f'<path class="{cls}" d="{d}"/>'
 def r(cls, x, y, w, h, rx=0): return f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}"' + (f' rx="{rx}"' if rx else '') + '/>'
 
 def face(cx, cy, rr, hair=True):
+    """ゆるくかわいい顔：大きな丸い頭に、低めに離れた点の目・小さな口・横長のほっぺ。前髪は小さくやわらかく"""
     s = c('tk-skin', cx, cy, rr)
     if hair:
-        s += p('tk-hair', f'M{cx-rr},{cy-1} C{cx-rr},{cy-rr*1.25} {cx+rr},{cy-rr*1.3} {cx+rr},{cy-1} C{cx+rr*.5},{cy-rr*.55} {cx-rr*.4},{cy-rr*.75} {cx-rr},{cy-1} Z')
-    e = rr * .4
-    s += c('tk-ink', cx - e, cy + rr * .15, max(.9, rr * .12)) + c('tk-ink', cx + e, cy + rr * .15, max(.9, rr * .12))
-    s += c('tk-blush', cx - rr * .62, cy + rr * .5, rr * .18) + c('tk-blush', cx + rr * .62, cy + rr * .5, rr * .18)
-    s += p('tk-line', f'M{cx-rr*.28},{cy+rr*.5} Q{cx},{cy+rr*.75} {cx+rr*.28},{cy+rr*.5}')
+        s += p('tk-hair', f'M{cx-rr*.92},{cy-rr*.25} C{cx-rr*.95},{cy-rr*1.2} {cx+rr*.95},{cy-rr*1.2} {cx+rr*.92},{cy-rr*.25} '
+                          f'C{cx+rr*.55},{cy-rr*.62} {cx+rr*.15},{cy-rr*.5} {cx},{cy-rr*.68} C{cx-rr*.2},{cy-rr*.48} {cx-rr*.6},{cy-rr*.6} {cx-rr*.92},{cy-rr*.25} Z')
+    e, ey, er = rr * .42, cy + rr * .22, max(.9, rr * .095)
+    s += c('tk-ink', cx - e, ey, er) + c('tk-ink', cx + e, ey, er)
+    s += f'<ellipse class="tk-blush" cx="{cx-rr*.62:.1f}" cy="{cy+rr*.5:.1f}" rx="{rr*.2:.1f}" ry="{rr*.12:.1f}"/><ellipse class="tk-blush" cx="{cx+rr*.62:.1f}" cy="{cy+rr*.5:.1f}" rx="{rr*.2:.1f}" ry="{rr*.12:.1f}"/>'
+    s += p('tk-line', f'M{cx-rr*.12:.1f},{cy+rr*.42:.1f} Q{cx},{cy+rr*.55:.1f} {cx+rr*.12:.1f},{cy+rr*.42:.1f}')
     return s
 
 def stripes():
@@ -34,10 +36,16 @@ def stripes():
     s += p('tk-c n-awning', 'M8.5,26 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 Z')
     return s
 
+# 人の外形は2頭身（大きな頭に小さな体）。人の形であることは変わらない
+OUTLINE = {
+    'person': '<path d="M17,62 C17,40 47,40 47,62 Z"/><circle cx="32" cy="26" r="16"/>',
+    'people': '<path d="M36,61 C36,45 58,45 58,61 Z"/><circle cx="45" cy="30" r="10.2"/><path d="M7,61 C7,41 35,41 35,61 Z"/><circle cx="21" cy="26" r="12.4"/>',
+}
+
 TK = {
-    'person': p('tk-c n-shirt', 'M14.6,56.6 C15,41.5 49,41.5 49.4,56.6 Z') + p('tk-line-paper', 'M27.5,43 L32,48 L36.5,43') + face(32, 18, 8.6),
-    'people': p('tk-c n-shirt', 'M8.6,52.6 C9,39.5 35,39.5 35.4,52.6 Z') + p('tk-c-mid n-shirt2', 'M41.6,38.2 C50.5,37 57.6,43 58,52.6 H41.6 Z')
-              + face(22, 20, 6.8) + face(44, 22, 5.8),
+    'person': p('tk-c n-shirt', 'M18.6,60.6 C19,42.5 45,42.5 45.4,60.6 Z') + face(32, 26, 14.6),
+    'people': p('tk-c-mid n-shirt2', 'M37.5,59.6 C38,47.5 56,47.5 56.5,59.6 Z') + face(45, 30, 8.8)
+              + p('tk-c n-shirt', 'M8.5,59.6 C9,44 33,44 33.5,59.6 Z') + face(21, 26, 11),
     'shop': r('tk-wall', 13.4, 27.4, 37.2, 29.2) + r('tk-glass', 16, 31, 8, 8, 1) + r('tk-glass', 40, 31, 8, 8, 1)
             + r('tk-wood', 28.2, 41.2, 7.6, 15.8) + stripes(),
     'warehouse': p('tk-wall2', 'M8,27.4 L32,10.6 L56,27.4 V56.6 H8 Z') + p('tk-c n-roof', 'M7.4,25 L32,8.6 L56.6,25 V29.4 L32,13.2 L7.4,29.4 Z')
@@ -77,11 +85,13 @@ CSS = r"""
   svg.fig use.bad { --c: var(--bad); --c-bg: var(--bad-bg); } svg.fig use.supp { --c: var(--supp); --c-bg: var(--supp-bg); }
   /* symbol の中は use の影の木に写されるので、素のクラス名で書く（祖先の選択子は効かない） */
   .tk > * { stroke: none; stroke-dasharray: none; }
-  .tk-skin { fill: #f3d2b3; } .tk-hair { fill: #4a3426; } .tk-ink { fill: #3a2e26; } .tk-blush { fill: #eb9c8f; opacity: .6; }
+  .tk-skin { fill: #fde4cf; } .tk-hair { fill: #6b4a36; } .tk-ink { fill: #3a2e26; } .tk-blush { fill: #f5a0a0; opacity: .75; }
   .tk > .tk-line { fill: none; stroke: #3a2e26; stroke-width: 1.2; stroke-linecap: round; }
   .tk > .tk-line-paper { fill: none; stroke: #fffaf0; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
   .tk-c, .tk-c-mid, .tk-c-soft { fill: var(--c, var(--n, #9aa7b4)); } .tk-c-mid { opacity: .6; } .tk-c-soft { opacity: .22; }
-  .n-shirt { --n: #7aa57a; } .n-shirt2 { --n: #e0a04a; } .n-awning { --n: #d77a6a; } .n-roof { --n: #b9644f; } .n-door { --n: #b27c47; }
+  .n-shirt { --n: #8cc79a; } .n-shirt2 { --n: #f2b872; } .n-awning { --n: #ee9a90; } .n-roof { --n: #cf8672; } .n-door { --n: #c48d5c; }
+  /* 色はパステル寄りに：役の色も白を混ぜてやわらかくする（線の色は役の色のまま） */
+  .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
   .tk-paper { fill: #fffaf0; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
   .tk-wood { fill: #c9925a; } .tk-wood-dark { fill: #b27c47; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
@@ -133,6 +143,7 @@ def symbols(s):
         inner = inner.split('<g class="tk">')[0]   # 作り直すときは前の細部を捨てる
         if name not in TK:
             return m.group(0)
+        inner = OUTLINE.get(name, inner)
         lns = ''.join(re.findall(r'<[^>]*class="ln"[^>]*/>', inner))
         return f'<symbol id="s-{name}"{m.group(2)}>{inner}<g class="tk">{TK[name]}</g>{lns}</symbol>'
     return re.sub(r'<symbol id="s-([a-z]+)"([^>]*)>(.*?)</symbol>', one, s, flags=re.S)
