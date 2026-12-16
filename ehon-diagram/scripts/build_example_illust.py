@@ -79,6 +79,19 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
       <text class="flowlabel good" x="232" y="226" text-anchor="middle">本</text>
     </svg>'''
 
+COVER_FIG = '''<svg class="fig" viewBox="0 0 360 240" role="img" aria-label="表紙の絵。町の通りに、箱を抱えたお客さん、お店の店員、倉庫の作業員が並ぶ">
+      <svg class="koma" x="6" y="6" width="348" height="228" viewBox="0 0 348 228">
+        <use href="#il-bg-outdoor" x="0" y="0" width="348" height="228"/>
+        <use class="il-green il-bob il-brown" href="#il-stand" x="150" y="112" width="50" height="96"/>
+        <use class="il-orange il-cap" href="#il-give" x="256" y="112" width="50" height="96"/>
+        <use href="#il-book" x="292" y="148" width="16" height="20"/>
+        <use class="il-hero" href="#il-carry" x="44" y="112" width="50" height="96"/>
+        <text class="sign" x="66" y="104" text-anchor="middle">お客さん</text>
+        <text class="sign" x="170" y="104" text-anchor="middle">お店</text>
+        <text class="sign" x="276" y="104" text-anchor="middle">倉庫</text>
+      </svg>
+    </svg>'''
+
 main = re.sub(r'<section class="page" data-role="はじまりの場面".*?</section>', lambda m: P3, main, flags=re.S)
 i = main.index('<h2>図書館の取り寄せも同じリレー</h2>')
 sec = main.rfind('<section class="page"', 0, i)
@@ -86,6 +99,9 @@ main = main[:sec] + main[sec:].replace('data-role="おしまい" data-concrete',
 a = main.index('<svg class="fig"', i); b = main.index('</svg>\n    <p class="caption">', a) + len('</svg>')
 main = main[:a] + P8_FIG + main[b:]
 
+i = main.index('data-role="表紙"'); main = main[:i] + 'data-illust ' + main[i:]
+a = main.index('<svg class="fig"', i); b = main.index('</svg>', a) + 6
+main = main[:a] + COVER_FIG + main[b:]
 out = tpl[:tpl.index('<main id="book">')] + main + tpl[tpl.index('</main>') + len('</main>'):]
 out = out.replace('<title>絵本式図解</title>', '<title>注文は3人のリレーで届く（絵本モード）</title>', 1)
 out = re.sub(r'<meta name="ehon-terms" content="[^"]*">', re.search(r'<meta name="ehon-terms" content="[^"]*">', src).group(0), out, count=1)

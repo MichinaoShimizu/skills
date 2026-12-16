@@ -59,7 +59,9 @@ function inspectPage({ pageIndex, viewport }) {
   };
   const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-  const pageBg = toRGB(getComputedStyle(document.body).backgroundColor);
+  // 図の下地の色：図から祖先へたどって最初に塗られている色（紙・表紙の札・机）
+  const bgOf = el => { for (let e = el; e; e = e.parentElement) { const c = toRGB(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) return c; } return { r: 255, g: 255, b: 255, a: 1 }; };
+  const pageBg = bgOf(page.querySelector('svg.fig') || page);
 
   if (figs.length !== 1) add('error', '1ページ1図', `svg.fig が ${figs.length} 個（1個にする）`);
   if (!page.querySelector('h2')) add('warn', '見出し', 'h2 の見出しがない');
@@ -342,9 +344,12 @@ function inspectBook() {
   });
   // 絵本モード（data-illust）：具体の場面のページだけを、コマ割りの絵で描く（SKILL.md「絵本モード」）
   const ill = pages.filter(p => p.hasAttribute('data-illust'));
-  if (ill.length > 3) add('warn', '絵本モード', `data-illust のページが ${ill.length} 枚（具体の場面のページだけにする。目安は2枚）`);
+  const illBody = ill.filter(p => p.dataset.role !== '表紙');
+  if (illBody.length > 3) add('warn', '絵本モード', `data-illust のページが ${illBody.length} 枚（具体の場面のページだけにする。目安は2枚）`);
   ill.forEach(p => {
     const k = pages.indexOf(p) + 1;
+    // 表紙は1枚の絵でよい（コマ・札・流れの規則は当てはめない）
+    if (p.dataset.role === '表紙') return;
     if (!p.hasAttribute('data-concrete')) add('warn', '絵本モード', 'data-illust が具体の場面のページ（data-concrete）でない（地図・ズームイン・つまりのページは記号の図で描く）', k);
     const komas = [...p.querySelectorAll('svg.fig svg.koma')];
     if (komas.length < 2 || komas.length > 4) add('warn', '絵本モード', `コマが ${komas.length} 個（2〜4コマにする）`, k);
@@ -380,7 +385,7 @@ function inspectBook() {
 
   // テンプレートの版
   const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
-  if (ver < 5) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 5）。template.html から写し直す`);
+  if (ver < 6) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 6）。template.html から写し直す`);
   // 省いたこと（最後のページ）
   const last = pages[pages.length - 1];
   if (pages.length >= 3 && !last.querySelector('.omitted')) add('warn', '省いたこと', '最後のページに「この絵本で省いたこと」（ul.omitted）がない。省いたものがなければ「なし」と書く', pages.length);

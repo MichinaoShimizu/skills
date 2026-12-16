@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""絵本の体裁（表紙・見開き・ページめくり・裏表紙・ノンブル・柱・印刷）を template.html に書き込む。
+
+使い方: python3 scripts/book_shell.py template.html
+  /* book:css:begin */ 〜 /* book:css:end */ と /* book:js:begin */ 〜 /* book:js:end */ を作り直す。
+体裁を直すときはこのファイルを直して再実行する。template.html の該当部分を手で直さない。
+"""
+import re, sys
+
+CSS = r"""
+  /* ===== 絵本の体裁 =====
+     机（--desk）の上に本（紙は --bg）を置く。表紙は布張りの表紙（--cover）に題名の札を貼る。
+     スマホ幅は1ページずつ、幅 900px 以上は見開き（左に絵、右に文）。めくると紙がめくれる。 */
+  :root { --desk: #ebe5d9; --cover: #2f4a6e; --cover-ink: #f7f1e3; --edge: #e7e1d4; --shade: rgba(60, 45, 20, .16);
+          --bg: #fffdf8; --panel: #f7f3ea; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --desk: #1c2129; --cover: #243a57; --cover-ink: #efe8d8; --edge: #2a303a; --shade: rgba(0, 0, 0, .45); } }
+  :root[data-theme="dark"] { --desk: #1c2129; --cover: #243a57; --cover-ink: #efe8d8; --edge: #2a303a; --shade: rgba(0, 0, 0, .45); }
+  html, body { background: var(--desk); }
+  body { font-family: "UD Digi Kyokasho NK-R", "UD デジタル 教科書体 NK-R", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+  header.book-head { max-width: 1120px; }
+  main#book { max-width: 760px; position: relative; perspective: 2400px; padding: 6px 8px 96px 4px; }
+  /* スマホ幅では図が 360 の幅をほぼ保つよう、紙の余白を詰める（文字が小さくならないように） */
+
+  /* 1枚の紙。重なった紙の厚みを右下の影で見せる */
+  section.page.is-current, section.back-cover.is-current {
+    margin-right: 8px;
+    position: relative; background: var(--bg); border-radius: 3px 10px 10px 3px;
+    padding: 18px 10px 14px; min-height: min(78vh, 900px);
+    box-shadow: 1px 1px 0 var(--edge), 3px 3px 0 -1px var(--bg), 4px 4px 0 -1px var(--edge), 6px 6px 0 -2px var(--bg), 7px 7px 0 -2px var(--edge), 0 10px 28px var(--shade);
+  }
+  /* 綴じ目（左端）の影 */
+  section.page.is-current::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 18px; border-radius: 3px 0 0 3px; background: linear-gradient(to right, var(--shade), transparent); pointer-events: none; }
+  /* 柱（本の題名）とノンブル（ページ番号）。スクリプトが data-runhead・data-folio を付ける */
+  section.page.is-current[data-runhead]::before { content: attr(data-runhead); display: block; font-size: 11px; color: var(--muted); letter-spacing: .08em; margin: -6px 0 6px; }
+  .folio { display: block; text-align: center; font-size: 12px; color: var(--muted); margin: 14px 0 0; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+  section.page > h2 { font-size: 22px; letter-spacing: .02em; }
+  .caption { font-size: 17px; line-height: 1.8; }
+
+  /* 表紙：布張りの表紙に、題名の札・絵・ひとこと */
+  section.page[data-role="表紙"].is-current {
+    background: var(--cover); color: var(--cover-ink); border-radius: 4px 12px 12px 4px; padding: 20px 10px 18px;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 5px);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  section.page[data-role="表紙"] > .kicker { display: none; }
+  section.page[data-role="表紙"] > h2 {
+    order: -1; margin: 0; padding: 18px 16px; text-align: center; font-size: 28px; line-height: 1.35;
+    background: var(--bg); color: var(--fg); border-radius: 6px; box-shadow: inset 0 0 0 2px var(--cover), inset 0 0 0 4px var(--bg), inset 0 0 0 5px var(--line);
+  }
+  section.page[data-role="表紙"] > svg.fig { flex: 1 1 auto; max-height: 56vh; background: var(--bg); border-radius: 8px; padding: 4px; margin: 0 auto; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  section.page[data-role="表紙"] > .caption { text-align: center; font-size: 15px; color: var(--cover-ink); margin: 0; }
+  section.page[data-role="表紙"]::after { width: 22px; background: linear-gradient(to right, rgba(0,0,0,.35), rgba(255,255,255,.08) 60%, transparent); }
+  section.page[data-role="表紙"] .folio, section.page[data-role="表紙"] .ribbon { display: none; }
+  .cover-foot { margin-top: auto; text-align: center; font-size: 12px; opacity: .85; letter-spacing: .05em; }
+
+  /* 裏表紙（スクリプトが最後に足す。検査の対象のページではない） */
+  section.back-cover { display: none; }
+  section.back-cover.is-current {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center;
+    background: var(--cover); color: var(--cover-ink); border-radius: 12px 4px 4px 12px;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(0,0,0,.05) 0 2px, transparent 2px 5px);
+  }
+  section.back-cover .owari { font-size: 30px; letter-spacing: .3em; }
+  section.back-cover .blurb { max-width: 30em; font-size: 15px; line-height: 1.9; background: var(--bg); color: var(--fg); padding: 14px 18px; border-radius: 6px; }
+  section.back-cover .colophon { font-size: 12px; opacity: .85; }
+  section.back-cover button { font: inherit; font-size: 14px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--cover-ink); background: transparent; color: var(--cover-ink); cursor: pointer; }
+
+  /* 見開き（幅 900px 以上）：左に絵、右に文。表紙と裏表紙は閉じた本として1枚で出す */
+  @media (min-width: 900px) {
+    main#book { max-width: 1120px; padding: 16px 24px 96px; }
+    section.page.is-current:not([data-role="表紙"]) {
+      /* 1行目は柱、2〜14行目は右の文、15行目は余り、16行目はノンブル。絵は左で2〜15行目にまたがる */
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(13, min-content) 1fr auto; column-gap: 64px; padding: 36px 44px 28px;
+      background-image: linear-gradient(to right, transparent calc(50% - 26px), var(--shade) 50%, transparent calc(50% + 26px));
+      border-radius: 6px;
+    }
+    section.page.is-current:not([data-role="表紙"]) > * { grid-column: 2; }
+    section.page.is-current:not([data-role="表紙"]) > svg.fig { grid-column: 1; grid-row: 2 / 16; align-self: center; max-height: 74vh; margin: 0; }
+    section.page.is-current:not([data-role="表紙"])[data-runhead]::before { grid-column: 1 / -1; grid-row: 1; }
+    section.page.is-current:not([data-role="表紙"]) > .folio { grid-column: 1 / -1; grid-row: 16; }
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: 18vh; }
+    section.page.is-current:not([data-role="表紙"])::after { display: none; }
+    section.page[data-role="表紙"].is-current, section.back-cover.is-current { max-width: 560px; margin: 0 auto; min-height: min(84vh, 860px); }
+  }
+
+  /* めくり：スクリプトが紙の写し（.leaf）を作って回す */
+  .leaf { position: absolute !important; margin: 0 !important; z-index: 5; pointer-events: none; backface-visibility: hidden; will-change: transform; }
+  .leaf-hold { position: absolute !important; margin: 0 !important; z-index: 4; pointer-events: none; }
+
+  /* ページ送り：本の下に小さく。左右の端を叩いてもめくれる */
+  nav.pager { background: transparent; border-top: 0; bottom: 8px; }
+  nav.pager .inner { max-width: 420px; background: var(--panel); border: 1px solid var(--edge); border-radius: 999px; padding: 4px 6px; box-shadow: 0 4px 14px var(--shade); }
+  nav.pager button { border-radius: 999px; min-width: 84px; padding: 6px 12px; }
+  .ribbon { position: absolute; top: 0; right: 28px; width: 14px; height: 54px; background: var(--bad); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); opacity: .85; z-index: 3; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .leaf, .leaf-hold { display: none; } }
+
+  /* 印刷：1ページを1枚の紙に。表紙と裏表紙もつける */
+  @media print {
+    html, body { background: #fff; }
+    header.book-head, nav.pager, .ribbon { display: none !important; }
+    main#book { max-width: none; padding: 0; }
+    section.page, section.back-cover { display: block !important; break-after: page; box-shadow: none !important; min-height: auto; }
+    section.page::after { display: none !important; }
+    svg.fig { max-height: none; }
+  }
+"""
+
+JS = r"""
+  // ---- 絵本の体裁：柱・ノンブル・表紙の奥付・裏表紙・ページめくり ----
+  const book = document.getElementById('book');
+  const cover = pages.find(p => p.dataset.role === '表紙');
+  const title = (cover?.querySelector('h2')?.textContent || document.title).trim();
+  const readerLine = (document.querySelector('header.book-head .reader')?.textContent || '').trim();
+  pages.forEach((p, k) => {
+    if (p === cover) return;
+    p.dataset.runhead = title;
+    if (!p.querySelector(':scope > .folio')) { const f = document.createElement('p'); f.className = 'folio'; f.textContent = `— ${k + 1} —`; p.appendChild(f); }
+  });
+  if (cover && !cover.querySelector('.cover-foot')) {
+    const f = document.createElement('p'); f.className = 'cover-foot'; f.textContent = readerLine ? `${readerLine}　全${pages.length}ページ` : `全${pages.length}ページ`; cover.appendChild(f);
+  }
+  // 裏表紙：表紙のひとことと、奥付。最後のページの次に開く
+  const back = document.createElement('section');
+  back.className = 'back-cover'; back.setAttribute('aria-label', '裏表紙');
+  const blurb = cover?.querySelector('.caption')?.textContent.trim() || '';
+  back.innerHTML = `<div class="owari">おしまい</div>${blurb ? `<p class="blurb"></p>` : ''}<p class="colophon"></p><button type="button">はじめから読む</button>`;
+  if (blurb) back.querySelector('.blurb').textContent = blurb;
+  back.querySelector('.colophon').textContent = `『${title}』　全${pages.length}ページ`;
+  back.querySelector('button').addEventListener('click', () => go(0));
+  book.appendChild(back);
+  const sheets = [...pages, back];
+  const ribbon = document.createElement('div'); ribbon.className = 'ribbon'; ribbon.setAttribute('aria-hidden', 'true');
+
+  // 自動で動かすとき（検査）・動きを減らす設定のときは、めくらずに切り替える
+  const still = () => navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wide = () => matchMedia('(min-width: 900px)').matches;
+  let busy = false;
+
+  function place(el, from, cls, clip) {
+    const c = from.cloneNode(true);
+    c.classList.add(cls, 'is-current'); c.removeAttribute('id'); c.setAttribute('aria-hidden', 'true');
+    const r = from.getBoundingClientRect(), b = book.getBoundingClientRect();
+    Object.assign(c.style, { left: `${r.left - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    if (clip) c.style.clipPath = clip;
+    book.appendChild(c);
+    return c;
+  }
+  const spin = (el, a, z, origin, dur) => {
+    el.style.transformOrigin = origin;
+    return el.animate([{ transform: `rotateY(${a}deg)`, filter: 'brightness(1)' }, { transform: `rotateY(${z}deg)`, filter: 'brightness(.82)' }], { duration: dur, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished;
+  };
+
+  async function turn(from, to, forward) {
+    const spread = wide() && !from.matches('[data-role="表紙"], .back-cover') && !to.matches('[data-role="表紙"], .back-cover');
+    if (!spread) {
+      // 1枚の紙を綴じ目（左端）を軸にめくる
+      if (forward) {
+        const leaf = place(book, from, 'leaf');
+        setCurrent(to);
+        await spin(leaf, 0, -95, 'left center', 520); leaf.remove();
+      } else {
+        const hold = place(book, from, 'leaf-hold');
+        setCurrent(to);
+        const leaf = place(book, to, 'leaf');
+        await spin(leaf, -95, 0, 'left center', 520); leaf.remove(); hold.remove();
+      }
+      return;
+    }
+    // 見開き：右の紙が持ち上がって左へ倒れる（戻るときは逆）
+    const R = 'inset(0 0 0 50%)', L = 'inset(0 50% 0 0)';
+    const lift = place(book, from, 'leaf', forward ? R : L);
+    const keep = place(book, from, 'leaf-hold', forward ? L : R);
+    setCurrent(to);
+    await spin(lift, 0, forward ? -90 : 90, 'center center', 300); lift.remove();
+    const land = place(book, to, 'leaf', forward ? L : R);
+    await spin(land, forward ? 90 : -90, 0, 'center center', 300); land.remove(); keep.remove();
+  }
+
+  function setCurrent(el) {
+    sheets.forEach(s => s.classList.toggle('is-current', s === el));
+    // 絵本モードの札は、表示されてから測って付ける（隠れたページでは大きさが 0 になる）
+    if (el !== back) { el.appendChild(ribbon); decorate(el); }
+  }
+
+  function render() {
+    const atBack = i === pages.length;
+    prev.disabled = i === 0;
+    next.disabled = atBack;
+    count.textContent = atBack ? 'おしまい' : i === 0 ? '表紙' : `${i + 1} / ${pages.length}`;
+    if (!atBack) drawMinimap(pages[i]); else minimap.hidden = true;
+    const h = atBack ? '#end' : `#p${i + 1}`;
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }
+
+  // n は 0 から。pages.length は裏表紙
+  async function go(n, opts = {}) {
+    const to = Math.max(0, Math.min(pages.length, n));
+    if (to === i && sheets[i].classList.contains('is-current')) return;
+    if (busy) return;
+    const from = sheets[i], forward = to > i;
+    i = to;
+    render();
+    if (opts.instant || still() || !from.classList.contains('is-current')) { setCurrent(sheets[i]); return; }
+    busy = true;
+    try { await turn(from, sheets[i], forward); } finally { busy = false; }
+  }
+  // 検査（check.mjs）は show(k) で各ページを開く。0〜pages.length-1 の範囲で、めくらずに切り替える
+  function show(n) { const to = Math.max(0, Math.min(pages.length - 1, n)); i = to; setCurrent(pages[to]); render(); }
+
+  prev.addEventListener('click', () => go(i - 1));
+  next.addEventListener('click', () => go(i + 1));
+  document.addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { e.preventDefault(); go(i + 1); }
+    if (e.key === ' ' && e.shiftKey) { e.preventDefault(); go(i - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(pages.length);
+  });
+  // 紙の左右の端を叩く・横にはらう
+  let sx = null, sy = null;
+  book.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  book.addEventListener('pointerup', e => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (e.target.closest('a, button, input, summary')) return;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { go(i + (dx < 0 ? 1 : -1)); return; }
+    if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && !String(getSelection())) {
+      const r = book.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      if (x > .82) go(i + 1); else if (x < .18) go(i - 1);
+    }
+  });
+  window.ehon = { show, go, get index() { return i; }, get length() { return pages.length; } };
+
+  // 印刷では全ページが並ぶので、絵本モードの札を最初に全ページへ付けておく（1ページずつ見える状態にして測る）
+  pages.forEach(p => { if (!p.hasAttribute('data-illust')) return; const was = p.classList.contains('is-current'); p.classList.add('is-current'); decorate(p); if (!was) p.classList.remove('is-current'); });
+  const m = /^#p(\d+)$/.exec(location.hash);
+  i = location.hash === '#end' ? pages.length : m ? Math.max(0, Math.min(pages.length - 1, Number(m[1]) - 1)) : 0;
+  setCurrent(sheets[i]); render();
+"""
+
+def put(s, tag, content, start_anchor, end_anchor=None):
+    b, e = f'/* book:{tag}:begin */', f'/* book:{tag}:end */'
+    block = f'{b}\n{content.rstrip()}\n{e}'
+    if b in s:
+        return re.sub(re.escape(b) + '.*?' + re.escape(e), lambda m: block, s, flags=re.S)
+    i = s.index(start_anchor)
+    if end_anchor is None:
+        return s[:i] + block + '\n' + s[i:]
+    j = s.index(end_anchor, i) + len(end_anchor)
+    return s[:i] + block + '\n' + s[j:]
+
+if __name__ == '__main__':
+    path = sys.argv[1]
+    s = open(path).read()
+    s = put(s, 'css', CSS, '/* illust:css:begin */')
+    # 元のページ送り（show〜最初の表示）を置き換える
+    s = put(s, 'js', JS, '  function show(n) {', "  show(m ? Number(m[1]) - 1 : 0);\n")
+    s = s.replace('<meta name="ehon-template" content="5">', '<meta name="ehon-template" content="6">')
+    open(path, 'w').write(s)
+    print('ok', path)
