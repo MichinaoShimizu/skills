@@ -275,6 +275,26 @@ function inspectPage({ pageIndex, viewport }) {
     if (r < 3) add('warn', 'コントラスト', `${label(el)} の線のコントラスト ${r.toFixed(2)}:1（3:1 以上）`);
   });
 
+  // 絵本モード：札がコマの外にはみ出さないか、コマをまたぐ流れの矢印が札や看板を横切らないか
+  if (illust) {
+    const plates = [...fig.querySelectorAll('.plate')];
+    plates.forEach(pl => {
+      const km = pl.closest('svg.koma'); if (!km) return;
+      const a = pl.getBoundingClientRect(), b = km.getBoundingClientRect();
+      if (a.right > b.right + 1 || a.left < b.left - 1) add('warn', '絵本モード', `札 ${label(pl.nextElementSibling?.tagName === 'text' ? pl.nextElementSibling : pl)} がコマの幅からはみ出す（半分の幅のコマは12字まで）`);
+    });
+    fig.querySelectorAll('.flow').forEach(f => {
+      if (typeof f.getTotalLength !== 'function') return;
+      const L = f.getTotalLength(), m = f.getScreenCTM(); if (!m) return;
+      const hitPlate = plates.find(pl => {
+        const r = shrink(pl.getBoundingClientRect(), 1);
+        for (let d = 0; d <= L; d += 3) { const q = f.getPointAtLength(d); const x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f; if (inside({ x, y }, r)) return true; }
+        return false;
+      });
+      if (hitPlate) { const t = [...fig.querySelectorAll('text.narr, text.sign')].find(t => hit(t.getBoundingClientRect(), hitPlate.getBoundingClientRect())); add('warn', '絵本モード', `流れの矢印が札 ${t ? label(t) : ''} を横切る（コマの境目の溝を通す）`); }
+    });
+  }
+
   // 薄めた要素と強調した要素の差
   const dims = [...fig.querySelectorAll('.dim')];
   dims.forEach(d => { if (parseFloat(getComputedStyle(d).opacity) > 0.5) add('warn', '薄める', `.dim の不透明度が ${getComputedStyle(d).opacity}（0.5 以下にして差をつける）`); });
@@ -334,7 +354,8 @@ function inspectBook() {
       else {
         if (n.dataset.n !== String(j + 1)) add('warn', '絵本モード', `${j + 1} コマ目の番号が data-n="${n.dataset.n}"（読む順に 1 から振る。コマは左上から右下へ並べる）`, k);
         const len = n.textContent.trim().length;
-        if (len > 18) add('warn', '絵本モード', `語りの札が ${len} 字「${n.textContent.trim().slice(0, 10)}…」（18字までの1文。主語＋動詞）`, k);
+        const max = Number(km.getAttribute('width')) >= 250 ? 18 : 12;
+        if (len > max) add('warn', '絵本モード', `語りの札が ${len} 字「${n.textContent.trim().slice(0, 10)}…」（${max}字までの1文。主語＋動詞。幅いっぱいのコマは18字、半分の幅は12字）`, k);
       }
     });
     if (!p.querySelector('svg.fig .flow')) add('warn', '絵本モード', 'コマをまたぐ流れ（.flow）がない（渡る物の動きを、色の意味どおりの矢印で描く）', k);

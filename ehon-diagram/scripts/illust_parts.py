@@ -133,6 +133,13 @@ BG = {
 }
 
 PROPS = {
+    # 画面（パソコン・スマホの中で起きること）。内側 (8,8)〜(152,92) に記号の部品や紙を置く
+    'il-screen': ('0 0 160 110', both('k-ink', R(0, 0, 160, 100)) + '<rect class="k-screen" x="6" y="6" width="148" height="88"/>' + ink('M70,100 V110 M56,110 H104')),
+    # チャットの吹き出し（返事）。内側に行を描いてある。左下の尾が話し手を指す
+    'il-bubble': ('0 0 70 56', P('iw k-slip', 'M10,2 H66 V44 H22 L12,54 L14,44 H10 Z') + P('ir', 'M10,2 H66 V44 H22 L12,54 L14,44 H10 Z', ' style="fill:none;stroke:var(--item);stroke-width:1.8;stroke-linejoin:round"')
+                   + ''.join(f'<path d="M18,{10+k*6} H{58 - (k % 3) * 8}" style="fill:none;stroke:var(--item);stroke-width:1.2"/>' for k in range(6))),
+    # 掲示板（チェックリスト）。行は text.board で上から 14 おきに書く。伸ばしてよい
+    'il-board': ('0 0 200 100', both('k-cloth', R(0, 0, 200, 100)) + P('ir', R(0, 0, 200, 100), ' style="fill:none;stroke:var(--wood2);stroke-width:4"')),
     'il-counter': ('0 0 120 40', both('k-wood', R(0, 4, 120, 36)) + both('k-wood2', R(0, 0, 120, 6), True)),
     'il-desk': ('0 0 120 40', both('k-wood', R(0, 0, 120, 8)) + ink('M6,8 V40 M114,8 V40')),
     'il-sofa': ('0 0 160 70', both('k-wood', 'M10,16 C10,6 16,2 26,2 H134 C144,2 150,6 150,16 V36 H10 Z')
@@ -169,7 +176,12 @@ CSS = r"""
   svg.fig use.item-good { --item: var(--good); } svg.fig use.item-bad { --item: var(--bad); }
   /* 部品（symbol）の中の要素は use の影の木の中にあるので、祖先を付けたセレクタは当たらない。クラスだけで書く。
      色の値（--skin など）は use から受け継ぐ。use 自身の塗りは記号図の既定（背景色）を受け継がせない */
-  section.page[data-illust] svg.fig use { fill: none; stroke: none; }
+  section.page[data-illust] svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 記号の部品（s-agent・s-doc など）もコマの中に置ける。紙の上で白く塗り、色クラスの線で描く（AI やプログラムは人の絵にしない） */
+  section.page[data-illust] svg.fig use[href^="#s-"] { fill: var(--screen); stroke: var(--ext); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  section.page[data-illust] svg.fig use[href^="#s-"].hero { stroke: var(--hero); } section.page[data-illust] svg.fig use[href^="#s-"].good { stroke: var(--good); }
+  /* 掲示板・チェックリストに書く行（text.board）。札の地は付けない */
+  section.page[data-illust] svg.fig text.board { font-size: 10.5px; }
   .iw { filter: url(#il-wash); } .ir { filter: url(#il-rough); }
   .ik { fill: none; stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; filter: url(#il-rough); }
   .ik.thin { stroke-width: .8; }
@@ -244,7 +256,7 @@ def build_defs():
     for k, v in BG.items():
         out.append('    ' + sym(k, '0 0 350 150', v, ' preserveAspectRatio="xMidYMax slice"') + '\n')
     for k, (vb, v) in PROPS.items():
-        out.append('    ' + sym(k, vb, v, ' preserveAspectRatio="none"' if k in ('il-counter', 'il-desk') else '') + '\n')
+        out.append('    ' + sym(k, vb, v, ' preserveAspectRatio="none"' if k in ('il-counter', 'il-desk', 'il-board') else '') + '\n')
     return ''.join(out)
 
 def put(s, tag, content, anchor_before):

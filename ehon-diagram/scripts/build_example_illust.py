@@ -35,8 +35,8 @@ P3 = '''<section class="page" data-role="はじまりの場面" data-concrete da
         <text class="sign" x="84" y="44" text-anchor="middle">川口倉庫</text>
         <text class="narr" data-n="3" x="8" y="20">川口倉庫に注文が渡る</text>
       </svg>
-      <path class="flow" d="M150,104 C160,150 120,176 96,232" marker-end="url(#ah-flow)"/>
-      <text class="flowlabel" x="150" y="168">本1冊の注文</text>
+      <path class="flow" d="M150,104 C172,126 180,150 180,196 C180,240 172,262 132,266" marker-end="url(#ah-flow)"/>
+      <text class="flowlabel" x="196" y="166">本1冊の注文</text>
       <path class="flow" d="M118,290 C150,312 200,312 222,282" marker-end="url(#ah-flow)"/>
     </svg>
     <p class="caption">田中さんがスマホで本を1冊頼むと、注文はあおば書店から川口倉庫へ渡ります。</p>
@@ -74,9 +74,9 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
       </svg>
       <path class="flow" d="M80,96 C130,64 220,64 268,92" marker-end="url(#ah-flow)"/>
       <text class="flowlabel" x="174" y="62" text-anchor="middle">取り寄せ票</text>
-      <path class="flow" d="M290,108 C300,170 120,160 58,276" marker-end="url(#ah-flow)"/>
-      <path class="flow good" d="M114,232 C150,196 230,196 262,262" marker-end="url(#ah-flow-good)"/>
-      <text class="flowlabel good" x="226" y="214" text-anchor="middle">本</text>
+      <path class="flow" d="M290,108 C292,150 186,146 180,176 L180,282 C178,300 110,304 66,300" marker-end="url(#ah-flow)"/>
+      <path class="flow good" d="M114,238 C150,210 230,210 262,264" marker-end="url(#ah-flow-good)"/>
+      <text class="flowlabel good" x="232" y="226" text-anchor="middle">本</text>
     </svg>'''
 
 main = re.sub(r'<section class="page" data-role="はじまりの場面".*?</section>', lambda m: P3, main, flags=re.S)
