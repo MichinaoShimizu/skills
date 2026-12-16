@@ -29,7 +29,7 @@ P3 = '''<section class="page" data-role="はじまりの場面" data-concrete da
       <svg class="koma" x="186" y="168" width="168" height="158" viewBox="0 0 168 158">
         <use href="#il-bg-warehouse" x="0" y="0" width="168" height="158"/>
         <use class="il-orange il-cap" href="#il-give" x="48" y="58" width="50" height="96"/>
-        <use href="#il-book" x="88" y="94" width="16" height="20"/>
+        <use href="#il-book" x="88" y="111" width="16" height="20"/>
         <use href="#il-desk" x="10" y="122" width="148" height="36"/>
         <use href="#il-box" x="110" y="98" width="34" height="24"/>
         <text class="sign" x="84" y="44" text-anchor="middle">川口倉庫</text>
@@ -48,7 +48,7 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
         <use class="il-green il-bob il-brown" href="#il-stand" x="108" y="56" width="50" height="96"/>
         <use href="#il-counter" x="92" y="102" width="76" height="48"/>
         <use class="il-hero il-bob" href="#il-give" x="22" y="54" width="50" height="96"/>
-        <use href="#il-doc" x="60" y="88" width="20" height="24"/>
+        <use href="#il-doc" x="60" y="105" width="20" height="24"/>
         <text class="narr" data-n="1" x="8" y="20">利用者が取り寄せ票を出す</text>
       </svg>
       <svg class="koma" x="186" y="6" width="168" height="150" viewBox="0 0 168 150">
@@ -56,26 +56,26 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
         <use href="#il-door" x="114" y="54" width="44" height="72"/>
         <text class="sign" x="136" y="48" text-anchor="middle">書庫</text>
         <use class="il-green il-bob il-brown" href="#il-give" x="44" y="54" width="50" height="96"/>
-        <use href="#il-doc" x="82" y="88" width="20" height="24"/>
+        <use href="#il-doc" x="82" y="105" width="20" height="24"/>
         <text class="narr" data-n="2" x="8" y="20">カウンターが書庫へ回す</text>
       </svg>
       <svg class="koma" x="6" y="168" width="168" height="158" viewBox="0 0 168 158">
         <use href="#il-bg-shelves" x="0" y="0" width="168" height="158"/>
         <use class="il-beige" href="#il-reach" x="70" y="58" width="50" height="96"/>
-        <use href="#il-book" x="98" y="54" width="16" height="20"/>
+        <use href="#il-book" x="98" y="71" width="16" height="20"/>
         <use href="#il-doc" x="34" y="112" width="20" height="24"/>
         <text class="narr" data-n="3" x="8" y="20">書庫が本を探して出す</text>
       </svg>
       <svg class="koma" x="186" y="168" width="168" height="158" viewBox="0 0 168 158">
         <use href="#il-bg-room" x="0" y="0" width="168" height="158"/>
         <use class="il-hero il-bob" href="#il-hold" x="60" y="58" width="50" height="96"/>
-        <use href="#il-book" x="77" y="98" width="16" height="20"/>
+        <use href="#il-book" x="77" y="115" width="16" height="20"/>
         <text class="narr" data-n="4" x="8" y="20">本が利用者に届く</text>
       </svg>
-      <path class="flow" d="M80,96 C130,64 220,64 268,92" marker-end="url(#ah-flow)"/>
+      <path class="flow" d="M80,108 C130,64 220,64 262,110" marker-end="url(#ah-flow)"/>
       <text class="flowlabel" x="174" y="62" text-anchor="middle">取り寄せ票</text>
-      <path class="flow" d="M290,108 C292,150 186,146 180,176 L180,282 C178,300 110,304 66,300" marker-end="url(#ah-flow)"/>
-      <path class="flow good" d="M114,238 C150,210 230,210 262,264" marker-end="url(#ah-flow-good)"/>
+      <path class="flow" d="M292,124 C292,156 186,146 180,176 L180,282 C178,300 110,304 66,300" marker-end="url(#ah-flow)"/>
+      <path class="flow good" d="M114,238 C150,210 230,210 258,286" marker-end="url(#ah-flow-good)"/>
       <text class="flowlabel good" x="232" y="226" text-anchor="middle">本</text>
     </svg>'''
 
@@ -84,7 +84,7 @@ COVER_FIG = '''<svg class="fig" viewBox="0 0 360 240" role="img" aria-label="表
         <use href="#il-bg-outdoor" x="0" y="0" width="348" height="228"/>
         <use class="il-green il-bob il-brown" href="#il-stand" x="150" y="112" width="50" height="96"/>
         <use class="il-orange il-cap" href="#il-give" x="256" y="112" width="50" height="96"/>
-        <use href="#il-book" x="292" y="148" width="16" height="20"/>
+        <use href="#il-book" x="292" y="165" width="16" height="20"/>
         <use class="il-hero" href="#il-carry" x="44" y="112" width="50" height="96"/>
         <text class="sign" x="66" y="104" text-anchor="middle">お客さん</text>
         <text class="sign" x="170" y="104" text-anchor="middle">お店</text>
