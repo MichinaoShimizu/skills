@@ -142,14 +142,19 @@
   section.page > .kicker { letter-spacing: .14em; font-weight: 700; color: var(--muted); }
   section.page > .note, ul.omitted, .more { line-height: 1.8; }
   header.book-head { max-width: 1120px; }
-  main#book { max-width: 760px; position: relative; perspective: 2400px; padding: 6px 8px 96px 4px; }
-  /* スマホ幅では図が 360 の幅をほぼ保つよう、紙の余白を詰める（文字が小さくならないように） */
+
+  /* ---- 本の大きさ：黄金比 ----
+     1ページは 幅1 : 高さ1.618（黄金比）。表紙・中のページ・裏表紙を同じ大きさにそろえ、めくっても大きさが跳ばない。
+     スマホ幅では幅いっぱい（図が 360 の幅をほぼ保ち、文字が小さくならない）。見開きは同じ紙を2枚並べる */
+  :root { --phi: 1.618; --page-w: min(calc(100vw - 20px), 560px); --page-h: calc(var(--page-w) * var(--phi)); }
+  /* 黄金比の高さに収まらないページがあるときは、スクリプトが全部の紙を一番高いページにそろえる（--sheet-h）。紙の大きさは本の中で変えない */
+  main#book { width: calc(var(--page-w) + 8px); max-width: none; margin: 0 auto; position: relative; perspective: 2400px; padding: 6px 8px 96px 0; box-sizing: content-box; }
 
   /* 1枚の紙。重なった紙の厚みを右下の影で見せる */
   section.page.is-current, section.back-cover.is-current {
-    margin-right: 8px;
+    box-sizing: border-box; width: var(--page-w); min-height: var(--sheet-h, var(--page-h)); margin: 0;
     position: relative; background: var(--bg); border-radius: 3px 10px 10px 3px;
-    padding: 18px 10px 14px; min-height: min(78vh, 900px);
+    padding: 18px 10px 14px;
     box-shadow: 1px 1px 0 var(--edge), 3px 3px 0 -1px var(--bg), 4px 4px 0 -1px var(--edge), 6px 6px 0 -2px var(--bg), 7px 7px 0 -2px var(--edge), 0 10px 28px var(--shade);
   }
   /* 綴じ目（左端）の影 */
@@ -171,7 +176,8 @@
     order: -1; margin: 0; padding: 18px 16px; text-align: center; font-size: 30px; font-weight: 900; line-height: 1.35; letter-spacing: .06em;
     background: var(--bg); color: var(--fg); border-radius: 6px; box-shadow: inset 0 0 0 2px var(--cover), inset 0 0 0 4px var(--bg), inset 0 0 0 5px var(--line);
   }
-  section.page[data-role="表紙"] > svg.fig { flex: 1 1 auto; max-height: 56vh; background: var(--bg); border-radius: 8px; padding: 4px; margin: 0 auto; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+  /* 絵は元の縦横比のまま置き、余った高さは絵の上と奥付の上に分ける（絵の枠を伸ばして白い帯を作らない） */
+  section.page[data-role="表紙"] > svg.fig { flex: 0 0 auto; width: 100%; height: auto; max-height: calc(var(--page-h) / var(--phi)); background: var(--bg); border-radius: 8px; padding: 4px; margin: auto 0 0; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
   section.page[data-role="表紙"] > .caption { text-align: center; font-size: 16px; line-height: 1.9; letter-spacing: .06em; color: var(--cover-ink); margin: 0; }
   section.page[data-role="表紙"]::after { width: 22px; background: linear-gradient(to right, rgba(0,0,0,.35), rgba(255,255,255,.08) 60%, transparent); }
   section.page[data-role="表紙"] .folio, section.page[data-role="表紙"] .ribbon { display: none; }
@@ -191,26 +197,34 @@
 
   /* 見開き（幅 900px 以上）：左に絵、右に文。表紙と裏表紙は閉じた本として1枚で出す */
   @media (min-width: 900px) {
-    main#book { max-width: 1120px; padding: 16px 24px 96px; }
+    /* 1ページの高さは画面の高さに合わせ、幅はその 1/1.618。見開きは幅2枚分 */
+    :root { --page-w: max(320px, min(calc((100vh - 150px) / var(--phi)), calc((100vw - 64px) / 2), 580px)); }
+    main#book { width: calc(var(--page-w) * 2); padding: 16px 0 96px; }
+    /* 閉じた本：表紙は綴じ目の右に、裏表紙は綴じ目の左に置き、本ごと寄せて真ん中に出す。開くと綴じ目が真ん中に来る */
+    main#book[data-closed="front"] { transform: translateX(calc(var(--page-w) / -2)); }
+    main#book[data-closed="back"] { transform: translateX(calc(var(--page-w) / 2)); }
+    section.page[data-role="表紙"].is-current { margin-left: var(--page-w); }
     section.page.is-current:not([data-role="表紙"]) {
+      width: calc(var(--page-w) * 2);
       /* 1行目は柱、2〜14行目は右の文、15行目は余り、16行目はノンブル。絵は左で2〜15行目にまたがる */
       display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(13, min-content) 1fr auto; column-gap: 64px; padding: 36px 44px 28px;
       background-image: linear-gradient(to right, transparent calc(50% - 26px), var(--shade) 50%, transparent calc(50% + 26px));
       border-radius: 6px;
     }
     section.page.is-current:not([data-role="表紙"]) > * { grid-column: 2; }
-    section.page.is-current:not([data-role="表紙"]) > svg.fig { grid-column: 1; grid-row: 2 / 16; align-self: center; max-height: 74vh; margin: 0; }
+    section.page.is-current:not([data-role="表紙"]) > svg.fig { grid-column: 1; grid-row: 2 / 16; align-self: center; max-height: calc(var(--page-h) - 110px); margin: 0; }
     section.page.is-current:not([data-role="表紙"])[data-runhead]::before { grid-column: 1 / -1; grid-row: 1; }
     section.page.is-current:not([data-role="表紙"]) > .folio { grid-column: 1 / -1; grid-row: 16; }
-    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: 18vh; }
+    /* 文は、紙の上から高さの 1/1.618³（約24%）の所から始める（柱と上の余白の分を引く） */
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .236 - 56px); }
     section.page.is-current:not([data-role="表紙"]) > h2 { font-size: 27px; }
     section.page.is-current:not([data-role="表紙"]) > .caption { font-size: 19px; line-height: 2; }
     section.page.is-current:not([data-role="表紙"])::after { display: none; }
-    section.page[data-role="表紙"].is-current, section.back-cover.is-current { max-width: 560px; margin: 0 auto; min-height: min(84vh, 860px); }
   }
 
   /* めくり：スクリプトが紙の写し（.leaf）を作って回す */
   .leaf { position: absolute !important; margin: 0 !important; z-index: 5; pointer-events: none; backface-visibility: hidden; will-change: transform; }
+  .leaf-shade { position: absolute; inset: 0; background: linear-gradient(to right, rgba(0,0,0,.28), rgba(0,0,0,.08)); opacity: 0; pointer-events: none; border-radius: inherit; will-change: opacity; }
   .leaf-hold { position: absolute !important; margin: 0 !important; z-index: 4; pointer-events: none; }
 
   /* ページ送り：本の下に小さく。左右の端を叩いてもめくれる */
@@ -224,8 +238,8 @@
   @media print {
     html, body { background: #fff; }
     header.book-head, nav.pager, .ribbon { display: none !important; }
-    main#book { max-width: none; padding: 0; }
-    section.page, section.back-cover { display: block !important; break-after: page; box-shadow: none !important; min-height: auto; }
+    main#book { width: auto; max-width: none; padding: 0; transform: none !important; }
+    section.page, section.back-cover { display: block !important; break-after: page; box-shadow: none !important; width: auto !important; min-height: auto !important; margin: 0 !important; }
     section.page::after { display: none !important; }
     svg.fig { max-height: none; }
   }
@@ -526,48 +540,70 @@
   const wide = () => matchMedia('(min-width: 900px)').matches;
   let busy = false;
 
-  function place(el, from, cls, clip) {
+  function place(from, cls, clip) {
     const c = from.cloneNode(true);
     c.classList.add(cls, 'is-current'); c.removeAttribute('id'); c.setAttribute('aria-hidden', 'true');
     const r = from.getBoundingClientRect(), b = book.getBoundingClientRect();
     Object.assign(c.style, { left: `${r.left - b.left}px`, top: `${r.top - b.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     if (clip) c.style.clipPath = clip;
+    if (cls === 'leaf') { const sh = document.createElement('div'); sh.className = 'leaf-shade'; c.appendChild(sh); }
     book.appendChild(c);
     return c;
   }
-  const spin = (el, a, z, origin, dur) => {
-    el.style.transformOrigin = origin;
-    return el.animate([{ transform: `rotateY(${a}deg)`, filter: 'brightness(1)' }, { transform: `rotateY(${z}deg)`, filter: 'brightness(.82)' }], { duration: dur, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'forwards' }).finished;
-  };
+  // 綴じ目を軸に回す。影は重ねた板の不透明度で付ける（filter を動かすと絵を毎コマ描き直して重くなる）
+  const EASE = 'cubic-bezier(.45,.05,.35,1)';
+  function spin(el, a, z, dur) {
+    const spine = book.clientWidth / 2 - parseFloat(el.style.left);
+    el.style.transformOrigin = wide() ? `${spine}px 50%` : 'left center';
+    const sh = el.querySelector(':scope > .leaf-shade');
+    const flat = Math.abs(a) < Math.abs(z);
+    sh?.animate([{ opacity: flat ? 0 : 1 }, { opacity: flat ? 1 : 0 }], { duration: dur, easing: EASE, fill: 'forwards' });
+    return el.animate([{ transform: `rotateY(${a}deg)` }, { transform: `rotateY(${z}deg)` }], { duration: dur, easing: EASE, fill: 'forwards' }).finished;
+  }
+  // 見開きでの、紙の左半分・右半分。表紙は右だけ、裏表紙は左だけ持つ
+  const L = 'inset(0 50% 0 0)', R = 'inset(0 0 0 50%)';
+  const half = (el, side, cls) => el === cover ? (side === 'R' ? place(el, cls) : null)
+    : el === back ? (side === 'L' ? place(el, cls) : null)
+    : place(el, cls, side === 'L' ? L : R);
 
   async function turn(from, to, forward) {
-    const spread = wide() && !from.matches('[data-role="表紙"], .back-cover') && !to.matches('[data-role="表紙"], .back-cover');
-    if (!spread) {
-      // 1枚の紙を綴じ目（左端）を軸にめくる
+    if (!wide()) {
+      // スマホ幅：1枚の紙を綴じ目（左端）を軸にめくる。紙の大きさはどのページも同じ
       if (forward) {
-        const leaf = place(book, from, 'leaf');
+        const leaf = place(from, 'leaf');
         setCurrent(to);
-        await spin(leaf, 0, -95, 'left center', 520); leaf.remove();
+        await spin(leaf, 0, -95, 520); leaf.remove();
       } else {
-        const hold = place(book, from, 'leaf-hold');
+        const hold = place(from, 'leaf-hold');
         setCurrent(to);
-        const leaf = place(book, to, 'leaf');
-        await spin(leaf, -95, 0, 'left center', 520); leaf.remove(); hold.remove();
+        const leaf = place(to, 'leaf');
+        await spin(leaf, -95, 0, 520); leaf.remove(); hold.remove();
       }
       return;
     }
-    // 見開き：右の紙が持ち上がって左へ倒れる（戻るときは逆）
-    const R = 'inset(0 0 0 50%)', L = 'inset(0 50% 0 0)';
-    const lift = place(book, from, 'leaf', forward ? R : L);
-    const keep = place(book, from, 'leaf-hold', forward ? L : R);
+    // 見開き：右の紙が綴じ目を軸に持ち上がって左へ倒れる（戻るときは逆）。
+    // 表紙を開く・裏表紙を閉じるときは、本ごと滑らせて綴じ目を真ん中へ（閉じた本は真ん中へ）寄せる
+    const up = forward ? 'R' : 'L', down = forward ? 'L' : 'R';
+    const lift = half(from, up, 'leaf'), keep = half(from, down, 'leaf-hold');
+    const before = getComputedStyle(book).transform;
     setCurrent(to);
-    await spin(lift, 0, forward ? -90 : 90, 'center center', 300); lift.remove();
-    const land = place(book, to, 'leaf', forward ? L : R);
-    await spin(land, forward ? 90 : -90, 0, 'center center', 300); land.remove(); keep.remove();
+    const after = getComputedStyle(book).transform;
+    const ends = from === cover || to === cover || from === back || to === back;
+    const dur = ends ? 380 : 300;
+    if (before !== after) book.animate([{ transform: before }, { transform: after }], { duration: dur * 2, easing: EASE });
+    // 持ち上がる紙の下で、まだ見えてはいけない側（閉じた本には紙が無い）を隠す
+    const hide = !keep && (to !== cover && to !== back) ? (down === 'L' ? R : L) : null;
+    if (hide) to.style.clipPath = hide;
+    if (lift) { await spin(lift, 0, forward ? -90 : 90, dur); lift.remove(); }
+    const land = half(to, down, 'leaf');
+    if (hide) to.style.clipPath = '';
+    if (land) { await spin(land, forward ? 90 : -90, 0, dur); land.remove(); }
+    keep?.remove();
   }
 
   function setCurrent(el) {
     sheets.forEach(s => s.classList.toggle('is-current', s === el));
+    book.dataset.closed = el === cover ? 'front' : el === back ? 'back' : '';
     // 絵本モードの札は、表示されてから測って付ける（隠れたページでは大きさが 0 になる）
     if (el !== back) { el.appendChild(ribbon); decorate(el); }
   }
@@ -616,17 +652,30 @@
     if (e.target.closest('a, button, input, summary')) return;
     if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { go(i + (dx < 0 ? 1 : -1)); return; }
     if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && !String(getSelection())) {
-      const r = book.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+      const r = sheets[i].getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
       if (x > .82) go(i + 1); else if (x < .18) go(i - 1);
     }
   });
   window.ehon = { show, go, get index() { return i; }, get length() { return pages.length; } };
 
+  // 紙の高さをそろえる：黄金比の高さに収まらないページがあれば、全部の紙をそのページの高さにする
+  function fit() {
+    book.style.removeProperty('--sheet-h');
+    const cur = sheets.find(s => s.classList.contains('is-current'));
+    let tall = 0;
+    sheets.forEach(s => { s.classList.add('is-current'); tall = Math.max(tall, s.getBoundingClientRect().height); if (s !== cur) s.classList.remove('is-current'); });
+    const golden = parseFloat(getComputedStyle(cur || pages[0]).minHeight) || 0;
+    if (tall > golden + 1) book.style.setProperty('--sheet-h', `${Math.ceil(tall)}px`);
+  }
+  let fitTimer = 0;
+  addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 150); });
+  document.fonts?.ready.then(fit);
+
   // 印刷では全ページが並ぶので、絵本モードの札を最初に全ページへ付けておく（1ページずつ見える状態にして測る）
   pages.forEach(p => { if (!p.hasAttribute('data-illust')) return; const was = p.classList.contains('is-current'); p.classList.add('is-current'); decorate(p); if (!was) p.classList.remove('is-current'); });
   const m = /^#p(\d+)$/.exec(location.hash);
   i = location.hash === '#end' ? pages.length : m ? Math.max(0, Math.min(pages.length - 1, Number(m[1]) - 1)) : 0;
-  setCurrent(sheets[i]); render();
+  setCurrent(sheets[i]); render(); fit();
 /* book:js:end */
 })();
 </script>
