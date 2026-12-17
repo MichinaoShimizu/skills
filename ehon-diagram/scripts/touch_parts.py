@@ -38,12 +38,18 @@ def stripes():
 
 # 人の外形は2頭身（大きな頭に小さな体）。人の形であることは変わらない
 OUTLINE = {
-    'person': '<path d="M17,62 C17,40 47,40 47,62 Z"/><circle cx="32" cy="26" r="16"/>',
+    # 人は2.3頭身。胴・腕・脚があり、立っている人に見える（講評：頭と半円の胴だけではアバターの記号に見える）
+    'person': '<path d="M25,47 V60.5 H30.6 V47 Z M33.4,47 V60.5 H39 V47 Z"/>'
+              '<path d="M21,37.5 L14.6,47.2 L18,49.2 L23.6,41 Z M43,37.5 L49.4,47.2 L46,49.2 L40.4,41 Z"/>'
+              '<path d="M19.5,49 C19.5,36.5 24,31 32,31 C40,31 44.5,36.5 44.5,49 Z"/><circle cx="32" cy="17" r="13.5"/>',
     'people': '<path d="M36,61 C36,45 58,45 58,61 Z"/><circle cx="45" cy="30" r="10.2"/><path d="M7,61 C7,41 35,41 35,61 Z"/><circle cx="21" cy="26" r="12.4"/>',
 }
 
 TK = {
-    'person': p('tk-c n-shirt', 'M18.6,60.6 C19,42.5 45,42.5 45.4,60.6 Z') + face(32, 26, 14.6),
+    'person': p('tk-pants', 'M26.2,47 V59.3 H29.4 V47 Z M34.6,47 V59.3 H37.8 V47 Z')
+              + p('tk-c n-shirt', 'M21.3,38.6 L16.2,46.8 L17.8,47.7 L22.8,40.4 Z M42.7,38.6 L47.8,46.8 L46.2,47.7 L41.2,40.4 Z')
+              + p('tk-c n-shirt', 'M21,47.8 C21,37.6 25,32.4 32,32.4 C39,32.4 43,37.6 43,47.8 Z')
+              + c('tk-skin', 16.4, 48.6, 2.4) + c('tk-skin', 47.6, 48.6, 2.4) + face(32, 17, 12.2),
     'people': p('tk-c-mid n-shirt2', 'M37.5,59.6 C38,47.5 56,47.5 56.5,59.6 Z') + face(45, 30, 8.8)
               + p('tk-c n-shirt', 'M8.5,59.6 C9,44 33,44 33.5,59.6 Z') + face(21, 26, 11),
     'shop': r('tk-wall', 13.4, 27.4, 37.2, 29.2) + r('tk-glass', 16, 31, 8, 8, 1) + r('tk-glass', 40, 31, 8, 8, 1)
@@ -92,7 +98,7 @@ CSS = r"""
   .n-shirt { --n: #8cc79a; } .n-shirt2 { --n: #f2b872; } .n-awning { --n: #ee9a90; } .n-roof { --n: #cf8672; } .n-door { --n: #c48d5c; }
   /* 色はパステル寄りに：役の色も白を混ぜてやわらかくする（線の色は役の色のまま） */
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
-  .tk-paper { fill: #fffaf0; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
+  .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
   .tk-wood { fill: #c9925a; } .tk-wood-dark { fill: #b27c47; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
   .tk-gold { fill: #f1cf6a; } .tk > .tk-rim { fill: none; stroke: #d7a93a; stroke-width: 1.6; } .tk-yellow { fill: #f6cf55; }
@@ -113,9 +119,11 @@ DEFS = """    <filter id="tk-rough" filterUnits="userSpaceOnUse" x="-100" y="-10
 JS = r"""
   // ---- 記号の図の絵本タッチ：形の足元に、役の色の色だまりを置く（絵本モードのページと、表紙の絵には置かない） ----
   document.querySelectorAll('section.page:not([data-illust]) svg.fig').forEach(svg => {
-    if (svg.querySelector(':scope > .tk-ground')) return;
+    if (svg.querySelector(':scope > .tk-ground, :scope > .tk-spot')) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'tk-ground'); g.setAttribute('aria-hidden', 'true');
+    const spot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    spot.setAttribute('class', 'tk-spot'); spot.setAttribute('aria-hidden', 'true');
     svg.querySelectorAll('.node > use[href^="#s-"]').forEach(u => {
       const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
       if (!w || !h) return;
@@ -125,7 +133,14 @@ JS = r"""
       e.style.setProperty('--c-bg', role ? `var(--${role}-bg)` : 'rgba(190, 160, 110, .28)');
       if (u.closest('.node')?.classList.contains('dim')) e.style.opacity = '.35';
       g.appendChild(e);
+      // 主役（.em）の背中に淡い光の円を敷く（色を塗り替えずに強調する）
+      if (u.closest('.node')?.classList.contains('em')) {
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .72);
+        spot.appendChild(c);
+      }
     });
+    if (spot.childNodes.length) svg.insertBefore(spot, svg.querySelector(':scope > :not(title, desc, defs)'));
     if (g.childNodes.length) svg.insertBefore(g, svg.querySelector(':scope > :not(title, desc, defs)'));
   });
 """

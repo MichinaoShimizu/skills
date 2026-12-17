@@ -139,7 +139,7 @@
   .n-shirt { --n: #8cc79a; } .n-shirt2 { --n: #f2b872; } .n-awning { --n: #ee9a90; } .n-roof { --n: #cf8672; } .n-door { --n: #c48d5c; }
   /* 色はパステル寄りに：役の色も白を混ぜてやわらかくする（線の色は役の色のまま） */
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
-  .tk-paper { fill: #fffaf0; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
+  .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
   .tk-wood { fill: #c9925a; } .tk-wood-dark { fill: #b27c47; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
   .tk-gold { fill: #f1cf6a; } .tk > .tk-rim { fill: none; stroke: #d7a93a; stroke-width: 1.6; } .tk-yellow { fill: #f6cf55; }
@@ -340,6 +340,98 @@
   section.page[data-illust] svg.fig text.flowlabel { fill: var(--hero); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
   section.page[data-illust] svg.fig text.flowlabel.good { fill: var(--good); } section.page[data-illust] svg.fig text.flowlabel.bad { fill: var(--bad); }
 /* illust:css:end */
+/* art:css:begin */
+
+  /* ===== 美術の仕上げ（scripts/art_style.py が作る。ほかの CSS より後に置いて上書きする） ===== */
+
+  /* ---- 配色：紙のクリームに合う、彩度を落とした暖色寄りの色。主役は藍、問題は朱、解決は深緑 ----
+     UI の原色（#0969da など）は紙の上で浮く。補足（原文外）は紫をやめて黄土にする */
+  :root {
+    --fg: #2b2520; --muted: #675d53; --line: #a39684;
+    --hero: #2f62a3; --ext: #6f6357; --bad: #b4463a; --good: #3b7650; --supp: #8a6628;
+    --hero-bg: #e3ecf6; --ext-bg: #f3eee6; --bad-bg: #f7e3df; --good-bg: #e2efe3; --supp-bg: #f6eedc;
+    --plate: #f7f1e5; --spot: #fbe9bf; --label: #5d544b;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --fg: #ece4d6; --muted: #b3a898; --line: #8a7f72;
+    --hero: #8db3e2; --ext: #b9ad9f; --bad: #e59486; --good: #8fc59d; --supp: #d9b56a;
+    --hero-bg: #1f3350; --ext-bg: #2d2925; --bad-bg: #4a2723; --good-bg: #1f3a29; --supp-bg: #3d3220;
+    --plate: #26231f; --spot: #4a3f26; --label: #c4b8a8; } }
+  :root[data-theme="dark"] {
+    --fg: #ece4d6; --muted: #b3a898; --line: #8a7f72;
+    --hero: #8db3e2; --ext: #b9ad9f; --bad: #e59486; --good: #8fc59d; --supp: #d9b56a;
+    --hero-bg: #1f3350; --ext-bg: #2d2925; --bad-bg: #4a2723; --good-bg: #1f3a29; --supp-bg: #3d3220;
+    --plate: #26231f; --spot: #4a3f26; --label: #c4b8a8; }
+  /* 絵本モードの紙の上は、いつも明るい紙の色で描く */
+  section.page[data-illust] svg.fig { --hero: #2f62a3; --good: #3b7650; --bad: #b4463a; --ext: #6f6357; }
+
+  /* ---- 線：形の主線は 2、細部（.ln）は 1.3 で、主線と細部に階層をつける ---- */
+  .ln { stroke-width: 1.3; }
+  svg.fig .arrow { stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- 強調：色を塗り替えず、半透明にもしない ----
+     主役（.em）は線を少し太くし、背中に淡い光の円（スクリプトが置く .tk-spot）を敷く。
+     脇役（.dim）は不透明のまま色を抜いて淡くする（半透明は汚れに見える） */
+  svg.fig .dim { opacity: 1; filter: grayscale(1) contrast(.42) brightness(1.22); }
+  svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
+  svg.fig .tk-spot circle { fill: var(--spot); opacity: .85; filter: url(#tk-soft); }
+  .minimap .tk-spot { display: none; }
+
+  /* ---- 図の中の文字：小さく薄いラベルは品がない。名前とラベルを一段大きく、濃くする ---- */
+  svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 12px; }
+  svg.fig text.label { fill: var(--label); }
+
+  /* ---- 本文の文字組み：字間を詰め、補助の文字を読める大きさと濃さにする ---- */
+  section.page > h2 { letter-spacing: .01em; }
+  .caption { letter-spacing: .015em; }
+  section.page > .kicker { letter-spacing: .08em; }
+  section.page.is-current[data-runhead]::before { font-size: 12px; letter-spacing: .06em; }
+  .src { font-size: 12px; }
+  .note { font-size: 14px; }
+  /* 想定読者は表紙の奥付に出す。本の外の上にも同じ行を出さない */
+  body:has(section.page[data-role="表紙"]) header.book-head .reader { visibility: hidden; }
+
+  /* ---- 紙面の構図：絵を紙面いっぱいの「絵の版」に載せる ----
+     記号の図の周りに淡い色の版（--plate）を敷き、左ページ（スマホは紙の幅）いっぱいに広げる。
+     絵が紙面の真ん中に小さく浮いて、上下が空くのを防ぐ */
+  section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig {
+    background: var(--plate); border-radius: 14px; padding: 10px 2px; box-sizing: border-box; max-width: none;
+  }
+  /* スマホの紙は A 判（横1：縦1.414）。黄金比（1.618）だと下の4割が空く */
+  :root { --page-h: calc(var(--page-w) * 1.414); }
+  @media (min-width: 900px) {
+    :root { --page-h: max(400px, min(calc(100vh - 150px), calc((100vw - 64px) / var(--phi)), 720px)); }
+    section.page.is-current:not([data-role="表紙"]) { column-gap: 52px; padding: 34px 40px 26px; }
+    section.page.is-current:not([data-role="表紙"]) > svg.fig { width: 100%; max-height: calc(var(--page-h) - 110px); }
+    section.page.is-current:not([data-illust]):not([data-role="表紙"]) > svg.fig { padding: 2.5% 2%; }
+    /* 横長の図（横÷縦が 1.25 以上。スクリプトが data-wide を付ける）は、絵を見開きいっぱいに渡し、文をその下に置く。
+       横長の図を左ページに入れると、上下が大きく空く（講評：紙面の8割が空き） */
+    section.page.is-current[data-wide]:not([data-role="表紙"]) { display: flex; flex-direction: column; align-items: center; }
+    section.page.is-current[data-wide]:not([data-role="表紙"])[data-runhead]::before { align-self: stretch; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > svg.fig { width: auto; max-width: 100%; height: calc(var(--page-h) * .56); max-height: none; margin: 4px 0 14px; aspect-ratio: var(--fig-ar); }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > :not(svg):not(.folio):not(.ribbon) { width: min(100%, 680px); box-sizing: border-box; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > .kicker { margin-top: 0; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > h2 { font-size: 26px; margin: 4px 0 6px; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > .caption { font-size: 18.5px; line-height: 1.8; margin: 0; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > .folio { margin-top: auto; }
+    /* 文は版の高さの中ほどから始める（上から約30%） */
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .30 - 56px); }
+    section.page.is-current:not([data-role="表紙"]) > h2 { font-size: 28px; }
+    section.page.is-current:not([data-role="表紙"]) > .caption { font-size: 19.5px; line-height: 1.9; }
+  }
+
+  /* ---- 表紙：題字は箱に入れず、紺の地に白抜きで大きく。絵は題字のすぐ下に大きく置く ---- */
+  section.page[data-role="表紙"].is-current {
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px);
+    padding: 28px 10px 18px; gap: 18px;
+  }
+  section.page[data-role="表紙"] > h2 {
+    background: none; box-shadow: none; color: var(--cover-ink); font-size: 34px; letter-spacing: .04em; padding: 10px 6px 4px;
+  }
+  section.page[data-role="表紙"] > h2::after { content: ""; display: block; width: 48px; height: 3px; margin: 14px auto 0; border-radius: 2px; background: #e3c98a; }
+  section.page[data-role="表紙"] > svg.fig { margin: 0; padding: 0; border-radius: 12px; max-height: calc(var(--page-h) * .5); box-shadow: 0 0 0 5px rgba(247, 241, 227, .9), 0 6px 18px rgba(0,0,0,.3); }
+  section.page[data-role="表紙"] > .caption { font-size: 17px; letter-spacing: .02em; }
+/* art:css:end */
 </style>
 </head>
 <body>
@@ -348,15 +440,15 @@
 <svg id="ehon-defs" width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--line)"/></marker>
-    <marker id="ah-hero" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--hero)"/></marker>
-    <marker id="ah-bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--bad)"/></marker>
+    <marker id="ah-hero" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 L2.8,5 Z" style="fill:var(--hero)"/></marker>
+    <marker id="ah-bad" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 L2.8,5 Z" style="fill:var(--bad)"/></marker>
     <!--
       言葉の意味を表す形。使い方: <use class="hero" href="#s-shop" x=".." y=".." width="60" height="60"/>
       - 64×64 の枠に描く。外形は use の塗り（既定は背景色）で塗られ、.ln の細部は塗らない
       - 外形の線の色は use 側の色クラスで決まる。中の色の細部（<g class="tk">）は scripts/touch_parts.py が足す（手で書かない）
       - 足すときも同じ作り（64×64・線だけ・線は10本程度まで）にする
     -->
-    <symbol id="s-person" viewBox="0 0 64 64"><path d="M17,62 C17,40 47,40 47,62 Z"/><circle cx="32" cy="26" r="16"/><g class="tk"><path class="tk-c n-shirt" d="M18.6,60.6 C19,42.5 45,42.5 45.4,60.6 Z"/><circle class="tk-skin" cx="32" cy="26" r="14.6"/><path class="tk-hair" d="M18.567999999999998,22.35 C18.130000000000003,8.48 45.87,8.48 45.432,22.35 C40.03,16.948 34.19,18.7 32,16.072 C29.08,18.992 23.240000000000002,17.240000000000002 18.567999999999998,22.35 Z"/><circle class="tk-ink" cx="25.868000000000002" cy="29.212" r="1.387"/><circle class="tk-ink" cx="38.132" cy="29.212" r="1.387"/><ellipse class="tk-blush" cx="22.9" cy="33.3" rx="2.9" ry="1.8"/><ellipse class="tk-blush" cx="41.1" cy="33.3" rx="2.9" ry="1.8"/><path class="tk-line" d="M30.2,32.1 Q32,34.0 33.8,32.1"/></g></symbol>
+    <symbol id="s-person" viewBox="0 0 64 64"><path d="M25,47 V60.5 H30.6 V47 Z M33.4,47 V60.5 H39 V47 Z"/><path d="M21,37.5 L14.6,47.2 L18,49.2 L23.6,41 Z M43,37.5 L49.4,47.2 L46,49.2 L40.4,41 Z"/><path d="M19.5,49 C19.5,36.5 24,31 32,31 C40,31 44.5,36.5 44.5,49 Z"/><circle cx="32" cy="17" r="13.5"/><g class="tk"><path class="tk-pants" d="M26.2,47 V59.3 H29.4 V47 Z M34.6,47 V59.3 H37.8 V47 Z"/><path class="tk-c n-shirt" d="M21.3,38.6 L16.2,46.8 L17.8,47.7 L22.8,40.4 Z M42.7,38.6 L47.8,46.8 L46.2,47.7 L41.2,40.4 Z"/><path class="tk-c n-shirt" d="M21,47.8 C21,37.6 25,32.4 32,32.4 C39,32.4 43,37.6 43,47.8 Z"/><circle class="tk-skin" cx="16.4" cy="48.6" r="2.4"/><circle class="tk-skin" cx="47.6" cy="48.6" r="2.4"/><circle class="tk-skin" cx="32" cy="17" r="12.2"/><path class="tk-hair" d="M20.776,13.95 C20.410000000000004,2.360000000000001 43.589999999999996,2.360000000000001 43.224000000000004,13.95 C38.71,9.436 33.83,10.9 32,8.704 C29.56,11.144 24.68,9.68 20.776,13.95 Z"/><circle class="tk-ink" cx="26.876" cy="19.684" r="1.159"/><circle class="tk-ink" cx="37.124" cy="19.684" r="1.159"/><ellipse class="tk-blush" cx="24.4" cy="23.1" rx="2.4" ry="1.5"/><ellipse class="tk-blush" cx="39.6" cy="23.1" rx="2.4" ry="1.5"/><path class="tk-line" d="M30.5,22.1 Q32,23.7 33.5,22.1"/></g></symbol>
     <symbol id="s-people" viewBox="0 0 64 64"><path d="M36,61 C36,45 58,45 58,61 Z"/><circle cx="45" cy="30" r="10.2"/><path d="M7,61 C7,41 35,41 35,61 Z"/><circle cx="21" cy="26" r="12.4"/><g class="tk"><path class="tk-c-mid n-shirt2" d="M37.5,59.6 C38,47.5 56,47.5 56.5,59.6 Z"/><circle class="tk-skin" cx="45" cy="30" r="8.8"/><path class="tk-hair" d="M36.903999999999996,27.8 C36.64,19.439999999999998 53.36,19.439999999999998 53.096000000000004,27.8 C49.84,24.544 46.32,25.6 45,24.016 C43.24,25.776 39.72,24.72 36.903999999999996,27.8 Z"/><circle class="tk-ink" cx="41.304" cy="31.936" r="0.9"/><circle class="tk-ink" cx="48.696" cy="31.936" r="0.9"/><ellipse class="tk-blush" cx="39.5" cy="34.4" rx="1.8" ry="1.1"/><ellipse class="tk-blush" cx="50.5" cy="34.4" rx="1.8" ry="1.1"/><path class="tk-line" d="M43.9,33.7 Q45,34.8 46.1,33.7"/><path class="tk-c n-shirt" d="M8.5,59.6 C9,44 33,44 33.5,59.6 Z"/><circle class="tk-skin" cx="21" cy="26" r="11"/><path class="tk-hair" d="M10.879999999999999,23.25 C10.55,12.8 31.45,12.8 31.12,23.25 C27.05,19.18 22.65,20.5 21,18.52 C18.8,20.72 14.4,19.4 10.879999999999999,23.25 Z"/><circle class="tk-ink" cx="16.38" cy="28.42" r="1.045"/><circle class="tk-ink" cx="25.62" cy="28.42" r="1.045"/><ellipse class="tk-blush" cx="14.2" cy="31.5" rx="2.2" ry="1.3"/><ellipse class="tk-blush" cx="27.8" cy="31.5" rx="2.2" ry="1.3"/><path class="tk-line" d="M19.7,30.6 Q21,32.0 22.3,30.6"/></g></symbol>
     <symbol id="s-shop" viewBox="0 0 64 64"><path d="M12,26 V58 H52 V26"/><path d="M8,26 L14,8 H50 L56,26 Z"/><path class="ln" d="M27,58 V40 H37 V58 M8,26 H56"/><g class="tk"><rect class="tk-wall" x="13.4" y="27.4" width="37.2" height="29.2"/><rect class="tk-glass" x="16" y="31" width="8" height="8" rx="1"/><rect class="tk-glass" x="40" y="31" width="8" height="8" rx="1"/><rect class="tk-wood" x="28.2" y="41.2" width="7.6" height="15.8"/><path class="tk-c n-awning" d="M15.0,9.4 H20.7 L17.0,24.8 H9.5 Z"/><path class="tk-paper" d="M20.7,9.4 H26.3 L24.5,24.8 H17.0 Z"/><path class="tk-c n-awning" d="M26.3,9.4 H32.0 L32.0,24.8 H24.5 Z"/><path class="tk-paper" d="M32.0,9.4 H37.7 L39.5,24.8 H32.0 Z"/><path class="tk-c n-awning" d="M37.7,9.4 H43.4 L47.0,24.8 H39.5 Z"/><path class="tk-paper" d="M43.4,9.4 H49.0 L54.5,24.8 H47.0 Z"/><path class="tk-c n-awning" d="M8.5,26 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 Z"/></g><path class="ln" d="M27,58 V40 H37 V58 M8,26 H56"/></symbol>
     <symbol id="s-warehouse" viewBox="0 0 64 64"><path d="M6,26 L32,8 L58,26 V58 H6 Z"/><path class="ln" d="M18,58 V36 H46 V58 M18,43 H46 M18,50 H46"/><g class="tk"><path class="tk-wall2" d="M8,27.4 L32,10.6 L56,27.4 V56.6 H8 Z"/><path class="tk-c n-roof" d="M7.4,25 L32,8.6 L56.6,25 V29.4 L32,13.2 L7.4,29.4 Z"/><rect class="tk-metal" x="19.2" y="37.2" width="25.6" height="19.6"/><circle class="tk-glass" cx="32" cy="22.5" r="3.2"/></g><path class="ln" d="M18,58 V36 H46 V58 M18,43 H46 M18,50 H46"/></symbol>
@@ -381,9 +473,9 @@
     <symbol id="s-gear" viewBox="0 0 64 64"><path d="M28,4 H36 L38,12 L45,15 L52,10 L58,16 L53,23 L56,30 L62,32 V36 L56,38 L53,45 L58,52 L52,58 L45,53 L38,56 L36,62 H28 L26,56 L19,53 L12,58 L6,52 L11,45 L8,38 L2,36 V32 L8,30 L11,23 L6,16 L12,10 L19,15 L26,12 Z" transform="translate(0,-1)"/><circle class="ln" cx="32" cy="33" r="9"/><g class="tk"><circle class="tk-metal" cx="32" cy="33" r="20"/></g><circle class="ln" cx="32" cy="33" r="9"/></symbol>
     <symbol id="s-agent" viewBox="0 0 64 64"><rect x="12" y="18" width="40" height="34" rx="8"/><path class="ln" d="M32,18 V9 M24,32 V36 M40,32 V36 M25,44 H39 M12,33 H6 M52,33 H58"/><circle class="ln" cx="32" cy="7" r="2.5"/><g class="tk"><rect class="tk-sky" x="13.6" y="19.6" width="36.8" height="30.8" rx="7"/><circle class="tk-blush" cx="19.5" cy="41" r="2.6"/><circle class="tk-blush" cx="44.5" cy="41" r="2.6"/><circle class="tk-c n-awning" cx="32" cy="7" r="3.2"/></g><path class="ln" d="M32,18 V9 M24,32 V36 M40,32 V36 M25,44 H39 M12,33 H6 M52,33 H58"/><circle class="ln" cx="32" cy="7" r="2.5"/></symbol>
     <symbol id="s-decision" viewBox="0 0 64 64"><path d="M32,4 L60,32 L32,60 L4,32 Z"/><g class="tk"><path class="tk-c-soft" d="M32,7.4 L56.6,32 L32,56.6 L7.4,32 Z"/></g></symbol>
-    <marker id="ah-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ext)"/></marker>
-    <marker id="ah-supp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--supp)"/></marker>
-    <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--good)"/></marker>
+    <marker id="ah-ext" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 L2.8,5 Z" style="fill:var(--ext)"/></marker>
+    <marker id="ah-supp" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 L2.8,5 Z" style="fill:var(--supp)"/></marker>
+    <marker id="ah-good" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 L2.8,5 Z" style="fill:var(--good)"/></marker>
 <!-- expr:defs:begin -->
     <symbol id="b-look" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><circle class="ln" cx="10.5" cy="10.5" r="4.6"/><path class="ln" d="M13.9,13.9 L17.8,17.8"/></symbol>
     <symbol id="b-pack" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M6.5,12 H17.5 V18.5 H6.5 Z M12,4.5 V10.5 M9.3,7.8 L12,10.5 L14.7,7.8"/></symbol>
@@ -485,10 +577,11 @@
     <h2>お店は在庫を確かめてから倉庫に頼む</h2>
     <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="お店が強調され、在庫があるときだけ倉庫へ矢印が出る">
       <g class="node dim" data-block="customer"><use class="hero" href="#s-person" x="30" y="50" width="60" height="60"/><text class="name" x="60" y="128" text-anchor="middle">お客さん</text></g>
-      <g class="node em" data-block="shop"><use class="hero fill" href="#s-shop" x="150" y="50" width="60" height="60"/><text class="name" x="180" y="128" text-anchor="middle">お店</text><text class="name" x="180" y="144" text-anchor="middle">在庫を見る</text></g>
+      <g class="node em" data-block="shop"><use class="ext" href="#s-shop" x="150" y="50" width="60" height="60"/><use class="badge hero" href="#b-look" x="138" y="40" width="26" height="26"/><text class="name" x="180" y="128" text-anchor="middle">お店</text><text class="name" x="180" y="144" text-anchor="middle">在庫を見る</text></g>
       <g class="node dim" data-block="warehouse"><use class="ext" href="#s-warehouse" x="270" y="50" width="60" height="60"/><text class="name" x="300" y="128" text-anchor="middle">倉庫</text></g>
       <path class="arrow hero" d="M214,80 L266,80" marker-end="url(#ah-hero)"/>
-      <text class="label" x="240" y="66" text-anchor="middle">在庫あり</text>
+      <use class="hero" href="#s-gate" x="225" y="58" width="30" height="30"/>
+      <text class="label" x="240" y="50" text-anchor="middle">在庫があるとき</text>
     </svg>
     <p class="caption">お店は在庫があるときだけ、倉庫に注文書を回します。</p>
     <p class="note">注：在庫がないときの扱いは原文の第3章（次ページ以降）。</p>
@@ -573,13 +666,25 @@
     });
   }
 /* illust:js:end */
+/* art:js:begin */
+
+  // ---- 美術の仕上げ：横長の図のページに data-wide を付ける（見開きで絵を両ページに渡す） ----
+  pages.forEach(p => {
+    const svg = p.querySelector(':scope > svg.fig'); const vb = svg?.viewBox?.baseVal;
+    if (!vb || !vb.width || !vb.height || p.dataset.role === '表紙') return;
+    svg.style.setProperty('--fig-ar', `${vb.width} / ${vb.height}`);
+    if (vb.width / vb.height >= 1.25) p.setAttribute('data-wide', '');
+  });
+/* art:js:end */
 /* touch:js:begin */
 
   // ---- 記号の図の絵本タッチ：形の足元に、役の色の色だまりを置く（絵本モードのページと、表紙の絵には置かない） ----
   document.querySelectorAll('section.page:not([data-illust]) svg.fig').forEach(svg => {
-    if (svg.querySelector(':scope > .tk-ground')) return;
+    if (svg.querySelector(':scope > .tk-ground, :scope > .tk-spot')) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'tk-ground'); g.setAttribute('aria-hidden', 'true');
+    const spot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    spot.setAttribute('class', 'tk-spot'); spot.setAttribute('aria-hidden', 'true');
     svg.querySelectorAll('.node > use[href^="#s-"]').forEach(u => {
       const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
       if (!w || !h) return;
@@ -589,7 +694,14 @@
       e.style.setProperty('--c-bg', role ? `var(--${role}-bg)` : 'rgba(190, 160, 110, .28)');
       if (u.closest('.node')?.classList.contains('dim')) e.style.opacity = '.35';
       g.appendChild(e);
+      // 主役（.em）の背中に淡い光の円を敷く（色を塗り替えずに強調する）
+      if (u.closest('.node')?.classList.contains('em')) {
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .72);
+        spot.appendChild(c);
+      }
     });
+    if (spot.childNodes.length) svg.insertBefore(spot, svg.querySelector(':scope > :not(title, desc, defs)'));
     if (g.childNodes.length) svg.insertBefore(g, svg.querySelector(':scope > :not(title, desc, defs)'));
   });
 /* touch:js:end */

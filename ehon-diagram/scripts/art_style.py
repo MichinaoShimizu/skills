@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""絵本の美術の仕上げ（配色・線・強調・紙面の構図・文字組み）を template.html に入れる。
+
+使い方: python3 scripts/art_style.py template.html
+  - /* art:css:begin */ 〜 /* art:css:end */ を作り直す（ほかの CSS より後に置き、上書きする）
+  - 矢印の先（marker ah-*）を、細身の小さな矢じりに描き直す
+直すときはこのファイルを直して再実行する。template.html の該当部分を手で直さない。
+理由：美術の講評（SKILL.md 7-4）で、3冊とも全観点が「2（社内資料どまり）」だった。主な原因は
+  絵が紙面に対して小さい・UI の原色・部品ごとに違う線・色の塗り替えと半透明での強調・広すぎる字間・箱に入った表紙の題字。
+"""
+import re, sys
+
+CSS = r"""
+  /* ===== 美術の仕上げ（scripts/art_style.py が作る。ほかの CSS より後に置いて上書きする） ===== */
+
+  /* ---- 配色：紙のクリームに合う、彩度を落とした暖色寄りの色。主役は藍、問題は朱、解決は深緑 ----
+     UI の原色（#0969da など）は紙の上で浮く。補足（原文外）は紫をやめて黄土にする */
+  :root {
+    --fg: #2b2520; --muted: #675d53; --line: #a39684;
+    --hero: #2f62a3; --ext: #6f6357; --bad: #b4463a; --good: #3b7650; --supp: #8a6628;
+    --hero-bg: #e3ecf6; --ext-bg: #f3eee6; --bad-bg: #f7e3df; --good-bg: #e2efe3; --supp-bg: #f6eedc;
+    --plate: #f7f1e5; --spot: #fbe9bf; --label: #5d544b;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --fg: #ece4d6; --muted: #b3a898; --line: #8a7f72;
+    --hero: #8db3e2; --ext: #b9ad9f; --bad: #e59486; --good: #8fc59d; --supp: #d9b56a;
+    --hero-bg: #1f3350; --ext-bg: #2d2925; --bad-bg: #4a2723; --good-bg: #1f3a29; --supp-bg: #3d3220;
+    --plate: #26231f; --spot: #4a3f26; --label: #c4b8a8; } }
+  :root[data-theme="dark"] {
+    --fg: #ece4d6; --muted: #b3a898; --line: #8a7f72;
+    --hero: #8db3e2; --ext: #b9ad9f; --bad: #e59486; --good: #8fc59d; --supp: #d9b56a;
+    --hero-bg: #1f3350; --ext-bg: #2d2925; --bad-bg: #4a2723; --good-bg: #1f3a29; --supp-bg: #3d3220;
+    --plate: #26231f; --spot: #4a3f26; --label: #c4b8a8; }
+  /* 絵本モードの紙の上は、いつも明るい紙の色で描く */
+  section.page[data-illust] svg.fig { --hero: #2f62a3; --good: #3b7650; --bad: #b4463a; --ext: #6f6357; }
+
+  /* ---- 線：形の主線は 2、細部（.ln）は 1.3 で、主線と細部に階層をつける ---- */
+  .ln { stroke-width: 1.3; }
+  svg.fig .arrow { stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---- 強調：色を塗り替えず、半透明にもしない ----
+     主役（.em）は線を少し太くし、背中に淡い光の円（スクリプトが置く .tk-spot）を敷く。
+     脇役（.dim）は不透明のまま色を抜いて淡くする（半透明は汚れに見える） */
+  svg.fig .dim { opacity: 1; filter: grayscale(1) contrast(.42) brightness(1.22); }
+  svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
+  svg.fig .tk-spot circle { fill: var(--spot); opacity: .85; filter: url(#tk-soft); }
+  .minimap .tk-spot { display: none; }
+
+  /* ---- 図の中の文字：小さく薄いラベルは品がない。名前とラベルを一段大きく、濃くする ---- */
+  svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 12px; }
+  svg.fig text.label { fill: var(--label); }
+
+  /* ---- 本文の文字組み：字間を詰め、補助の文字を読める大きさと濃さにする ---- */
+  section.page > h2 { letter-spacing: .01em; }
+  .caption { letter-spacing: .015em; }
+  section.page > .kicker { letter-spacing: .08em; }
+  section.page.is-current[data-runhead]::before { font-size: 12px; letter-spacing: .06em; }
+  .src { font-size: 12px; }
+  .note { font-size: 14px; }
+  /* 想定読者は表紙の奥付に出す。本の外の上にも同じ行を出さない */
+  body:has(section.page[data-role="表紙"]) header.book-head .reader { visibility: hidden; }
+
+  /* ---- 紙面の構図：絵を紙面いっぱいの「絵の版」に載せる ----
+     記号の図の周りに淡い色の版（--plate）を敷き、左ページ（スマホは紙の幅）いっぱいに広げる。
+     絵が紙面の真ん中に小さく浮いて、上下が空くのを防ぐ */
+  section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig {
+    background: var(--plate); border-radius: 14px; padding: 10px 2px; box-sizing: border-box; max-width: none;
+  }
+  /* スマホの紙は A 判（横1：縦1.414）。黄金比（1.618）だと下の4割が空く */
+  :root { --page-h: calc(var(--page-w) * 1.414); }
+  @media (min-width: 900px) {
+    :root { --page-h: max(400px, min(calc(100vh - 150px), calc((100vw - 64px) / var(--phi)), 720px)); }
+    section.page.is-current:not([data-role="表紙"]) { column-gap: 52px; padding: 34px 40px 26px; }
+    section.page.is-current:not([data-role="表紙"]) > svg.fig { width: 100%; max-height: calc(var(--page-h) - 110px); }
+    section.page.is-current:not([data-illust]):not([data-role="表紙"]) > svg.fig { padding: 2.5% 2%; }
+    /* 横長の図（横÷縦が 1.25 以上。スクリプトが data-wide を付ける）は、絵を見開きいっぱいに渡し、文をその下に置く。
+       横長の図を左ページに入れると、上下が大きく空く（講評：紙面の8割が空き） */
+    section.page.is-current[data-wide]:not([data-role="表紙"]) { display: flex; flex-direction: column; align-items: center; }
+    section.page.is-current[data-wide]:not([data-role="表紙"])[data-runhead]::before { align-self: stretch; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > svg.fig { width: auto; max-width: 100%; height: calc(var(--page-h) * .56); max-height: none; margin: 4px 0 14px; aspect-ratio: var(--fig-ar); }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > :not(svg):not(.folio):not(.ribbon) { width: min(100%, 680px); box-sizing: border-box; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > .kicker { margin-top: 0; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > h2 { font-size: 26px; margin: 4px 0 6px; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > .caption { font-size: 18.5px; line-height: 1.8; margin: 0; }
+    section.page.is-current[data-wide]:not([data-role="表紙"]) > .folio { margin-top: auto; }
+    /* 文は版の高さの中ほどから始める（上から約30%） */
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .30 - 56px); }
+    section.page.is-current:not([data-role="表紙"]) > h2 { font-size: 28px; }
+    section.page.is-current:not([data-role="表紙"]) > .caption { font-size: 19.5px; line-height: 1.9; }
+  }
+
+  /* ---- 表紙：題字は箱に入れず、紺の地に白抜きで大きく。絵は題字のすぐ下に大きく置く ---- */
+  section.page[data-role="表紙"].is-current {
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.018) 0 2px, transparent 2px 6px);
+    padding: 28px 10px 18px; gap: 18px;
+  }
+  section.page[data-role="表紙"] > h2 {
+    background: none; box-shadow: none; color: var(--cover-ink); font-size: 34px; letter-spacing: .04em; padding: 10px 6px 4px;
+  }
+  section.page[data-role="表紙"] > h2::after { content: ""; display: block; width: 48px; height: 3px; margin: 14px auto 0; border-radius: 2px; background: #e3c98a; }
+  section.page[data-role="表紙"] > svg.fig { margin: 0; padding: 0; border-radius: 12px; max-height: calc(var(--page-h) * .5); box-shadow: 0 0 0 5px rgba(247, 241, 227, .9), 0 6px 18px rgba(0,0,0,.3); }
+  section.page[data-role="表紙"] > .caption { font-size: 17px; letter-spacing: .02em; }
+"""
+
+JS = r"""
+  // ---- 美術の仕上げ：横長の図のページに data-wide を付ける（見開きで絵を両ページに渡す） ----
+  pages.forEach(p => {
+    const svg = p.querySelector(':scope > svg.fig'); const vb = svg?.viewBox?.baseVal;
+    if (!vb || !vb.width || !vb.height || p.dataset.role === '表紙') return;
+    svg.style.setProperty('--fig-ar', `${vb.width} / ${vb.height}`);
+    if (vb.width / vb.height >= 1.25) p.setAttribute('data-wide', '');
+  });
+"""
+
+MARKER = re.compile(r'(<marker id="ah-[a-z]+" viewBox="0 0 10 10" refX=")[0-9.]+(" refY="5" markerWidth=")[0-9.]+(" markerHeight=")[0-9.]+(" orient="auto-start-reverse"><path d=")[^"]*(")')
+
+def put(s, b, e, content, anchor):
+    block = f'{b}\n{content.rstrip()}\n{e}'
+    if b in s:
+        return re.sub(re.escape(b) + '.*?' + re.escape(e), lambda m: block, s, flags=re.S)
+    i = s.index(anchor)
+    return s[:i] + block + '\n' + s[i:]
+
+if __name__ == '__main__':
+    path = sys.argv[1]
+    s = open(path).read()
+    # 細身の矢じり（くぼみのある小さな三角）。線の太さ 2.2 に対して約 11px
+    s = MARKER.sub(lambda m: f'{m.group(1)}8.6{m.group(2)}5{m.group(3)}5{m.group(4)}M0,1 L10,5 L0,9 L2.8,5 Z{m.group(5)}', s)
+    s = put(s, '/* art:css:begin */', '/* art:css:end */', CSS, '</style>')
+    s = put(s, '/* art:js:begin */', '/* art:js:end */', JS, '/* touch:js:begin */')
+    open(path, 'w').write(s)
+    print('ok', path)
