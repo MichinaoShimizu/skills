@@ -178,6 +178,13 @@ function inspectPage({ pageIndex, viewport }) {
     chips.slice(k + 1).forEach(d => { if (hit(cr, shrink(d.getBoundingClientRect(), 0.5))) add('error', '重なり', 'アイコンチップどうしが重なる'); });
   });
 
+  // 絵で言う部品（動作のバッジ・関所）と文字。バッジは丸の内側だけを見る
+  [...fig.querySelectorAll('use.badge, use[href^="#s-gate"]')].filter(visible).forEach(b => {
+    const br = shrink(b.getBoundingClientRect(), b.classList.contains('badge') ? 1.5 : 0.5);
+    const what = b.classList.contains('badge') ? '動作のバッジ' : '関所';
+    texts.forEach(t => { if (hit(br, tight(t))) add('error', '重なり', `文字 ${label(t)} と${what}（${b.getAttribute('href').slice(1)}）が重なる`); });
+  });
+
   // 矢印を折れ線に標本化して、文字・ノードとの交差を調べる
   const sample = a => {
     const len = a.getTotalLength(); const m = a.getScreenCTM(); const pts = [];
