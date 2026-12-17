@@ -36,6 +36,19 @@ def stripes():
     s += p('tk-c n-awning', 'M8.5,26 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 Z')
     return s
 
+def staff(cx, base, shirt, cap=False):
+    """建物の前に立つ小さな人（店員・作業員）。建物は人の約2.5倍の高さ。お店と倉庫も「人がいる場所」に見せる（講評10回目）"""
+    hy = base - 15.6
+    s = (f'<rect class="tk-pants" x="{cx-3}" y="{base-5.4}" width="6" height="5.4" rx="1"/>'
+         + p(f'tk-staff {shirt}', f'M{cx-4.4},{base-4.6} C{cx-4.6},{base-10.6} {cx-2.6},{base-12.2} {cx},{base-12.2} C{cx+2.6},{base-12.2} {cx+4.6},{base-10.6} {cx+4.4},{base-4.6} Z')
+         + c('tk-skin', cx, hy, 3.7))
+    s += (p('tk-cap', f'M{cx-3.9},{hy-.6} C{cx-3.9},{hy-4.8} {cx+3.9},{hy-4.8} {cx+3.9},{hy-.6} Z M{cx+2.6},{hy-1.4} H{cx+6} V{hy-.4} H{cx+2.6} Z') if cap
+          else p('tk-hair', f'M{cx-3.8},{hy-.4} C{cx-4},{hy-4.9} {cx+4},{hy-4.9} {cx+3.8},{hy-.4} C{cx+2},{hy-2} {cx-1.4},{hy-2.4} {cx-3.8},{hy-.4} Z'))
+    s += c('tk-ink', cx - 1.3, hy + .6, .55) + c('tk-ink', cx + 1.3, hy + .6, .55)
+    s += p('tk-line', f'M{cx-4.4},{base-4.6} C{cx-4.6},{base-10.6} {cx-2.6},{base-12.2} {cx},{base-12.2} C{cx+2.6},{base-12.2} {cx+4.6},{base-10.6} {cx+4.4},{base-4.6}')
+    s += f'<circle class="tk-line" cx="{cx}" cy="{hy}" r="3.7"/>'
+    return s
+
 # 人の外形は2頭身（大きな頭に小さな体）。人の形であることは変わらない
 OUTLINE = {
     # 人は2.3頭身。胴・腕・脚があり、立っている人に見える（講評：頭と半円の胴だけではアバターの記号に見える）
@@ -54,9 +67,9 @@ TK = {
     'people': p('tk-c-mid n-shirt2', 'M37.5,59.6 C38,47.5 56,47.5 56.5,59.6 Z') + face(45, 30, 8.8)
               + p('tk-c n-shirt', 'M8.5,59.6 C9,44 33,44 33.5,59.6 Z') + face(21, 26, 11),
     'shop': r('tk-wall', 13.4, 27.4, 37.2, 29.2) + r('tk-glass', 16, 31, 8, 8, 1) + r('tk-glass', 40, 31, 8, 8, 1)
-            + r('tk-wood', 28.2, 41.2, 7.6, 15.8) + stripes(),
+            + r('tk-wood', 28.2, 41.2, 7.6, 15.8) + stripes() + staff(43.6, 56.6, 'tk-shirt-green'),
     'warehouse': p('tk-wall2', 'M8,27.4 L32,10.6 L56,27.4 V56.6 H8 Z') + p('tk-c n-roof', 'M7.4,25 L32,8.6 L56.6,25 V29.4 L32,13.2 L7.4,29.4 Z')
-                 + r('tk-metal', 19.2, 37.2, 25.6, 19.6) + c('tk-glass', 32, 22.5, 3.2),
+                 + r('tk-metal', 19.2, 37.2, 25.6, 19.6) + c('tk-glass', 32, 22.5, 3.2) + staff(50.4, 56.6, 'tk-shirt-orange', cap=True),
     'office': r('tk-wall3', 15.4, 9.4, 33.2, 47.2) + ''.join(r('tk-glass', x, y, 7, 6, 1) for x in (21.5, 35.5) for y in (13, 23, 33))
               + r('tk-c n-door', 28.6, 48.6, 6.8, 8.4),
     'doc': p('tk-paper', 'M15.4,7.4 H39.4 L50.6,18.6 V56.6 H15.4 Z') + p('tk-fold', 'M40,6.6 V18 H51.4 Z') + c('tk-c-soft', 42, 49, 4.5),
@@ -99,6 +112,8 @@ CSS = r"""
   .n-shirt { --n: #8cc79a; } .n-shirt2 { --n: #f2b872; } .n-awning { --n: #ee9a90; } .n-roof { --n: #cf8672; } .n-door { --n: #c48d5c; }
   /* 色はパステル寄りに：役の色も白を混ぜてやわらかくする（線の色は役の色のまま） */
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
+  .tk-shirt-green { fill: #9cc8a2; } .tk-shirt-orange { fill: #f0b46a; } .tk-cap { fill: #f1cf6a; }
+  .tk > .tk-line { fill: none; }
   .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
   .tk-wood { fill: #cfab84; } .tk-wood-dark { fill: #b89068; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }

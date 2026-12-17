@@ -88,6 +88,9 @@ CSS = r"""
   .tk-book1 { fill: #e7a08f; } .tk-book2 { fill: #9fc3dc; } .tk-book3 { fill: #a8d0a0; }
   .minimap use.badge { display: none; }
   .gate-plate { fill: var(--bg); stroke-width: 1.4; }
+  /* 関所は踏切のような木の柱と紅白の棒で描く（細い線の記号に見せない） */
+  symbol[id^="s-gate"] > rect:not(.gate-plate) { fill: #c99a66; } symbol#s-gate > path { fill: #fffaf0; } symbol#s-gate-shut > rect[y="31"] { fill: #fffaf0; }
+  .tk > .tk-stripe { stroke: #d9705f; }
 
   /* 小道具の色（symbol の中は素のクラスで書く）。線はインクの焦げ茶、塗りは物の色 */
   .pr-disc { stroke: none; }
