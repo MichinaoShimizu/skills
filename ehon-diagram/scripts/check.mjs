@@ -307,7 +307,7 @@ function inspectPage({ pageIndex, viewport }) {
   // 薄めた要素と強調した要素の差
   const dims = [...fig.querySelectorAll('.dim')];
   // 薄めるのは、半透明（不透明度 0.5 以下）か、色を抜く（filter の grayscale）のどちらか
-  dims.forEach(d => { const cs = getComputedStyle(d); if (parseFloat(cs.opacity) > 0.5 && !/grayscale/.test(cs.filter)) add('warn', '薄める', `.dim の不透明度が ${cs.opacity}（0.5 以下にするか、色を抜いて差をつける）`); });
+  dims.forEach(d => { const cs = getComputedStyle(d); if (parseFloat(cs.opacity) > 0.5 && !/grayscale|saturate/.test(cs.filter)) add('warn', '薄める', `.dim の不透明度が ${cs.opacity}（0.5 以下にするか、色を抜いて差をつける）`); });
 
   // 色の数（主人公・外部・問題・解決の4色＋補足）
   const palette = new Set();
