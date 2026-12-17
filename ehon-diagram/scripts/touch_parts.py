@@ -136,7 +136,7 @@ JS = r"""
       // 主役（.em）の背中に淡い光の円を敷く（色を塗り替えずに強調する）
       if (u.closest('.node')?.classList.contains('em')) {
         const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .62);
+        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .56);
         spot.appendChild(c);
       }
     });

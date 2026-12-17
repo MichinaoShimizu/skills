@@ -87,8 +87,6 @@ CSS = r"""
   section.page.is-current[data-runhead]::before { font-size: 12px; letter-spacing: .06em; }
   .src { font-size: 12px; font-family: var(--font-book); }
   .note { font-size: 14px; }
-  /* 想定読者は表紙の奥付に出す。本の外の上にも同じ行を出さない */
-  body:has(section.page[data-role="表紙"]) header.book-head .reader { visibility: hidden; }
 
   /* ---- 紙面の構図：絵を紙面いっぱいの「絵の版」に載せる ----
      記号の図の周りに淡い色の版（--plate）を敷き、左ページ（スマホは紙の幅）いっぱいに広げる。
@@ -133,7 +131,7 @@ CSS = r"""
   /* 奥付の行は紺地で読めるよう、明るく・字間を詰める */
   section.page[data-role="表紙"] .cover-foot { opacity: 1; color: #e8e2d4; letter-spacing: .03em; font-size: 12.5px; }
   /* 表紙の絵は横幅いっぱいに縮むので、名前を少し大きくして小さな画面でも読めるようにする */
-  section.page[data-role="表紙"] svg.fig text.name, section.page[data-role="表紙"] svg.fig text.label { font-size: 14px; }
+  section.page[data-role="表紙"] svg.fig text.name, section.page[data-role="表紙"] svg.fig text.label { font-size: 16px; }
   /* ---- 画風を1つにする（講評6回目の第1の原因）：記号の図も、絵本モードのコマと同じ
      「クリームの紙・焦げ茶のインク・揺れる手描きの線・手描きの枠」で描く。形と意味（部品・色の役）は変えない。
      紙はダークテーマでも明るいまま（印刷した絵本の1ページとして出す。絵本モードと同じ） */
@@ -151,9 +149,14 @@ CSS = r"""
   section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { filter: url(#hand-rough); }
   section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
   /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
-  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 2.6; filter: url(#hand-rough); }
+  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 2.6; filter: url(#hand-rough-thin); }
+  /* 主役の矢印は人の服の青より一段濃い藍にして、服と矢印を見分ける */
+  section.page:not([data-illust]) svg.fig .arrow.hero { stroke: #36507a; }
+  marker#ah-hero { --hero: #36507a; }
   /* 動作の印（バッジ）：画面のアイコンに見えないよう、インクの手描きの線で、役の色の淡い塗りの丸に描く */
-  section.page:not([data-illust]) svg.fig use.badge { stroke: var(--ink-line); fill: #fffaf0; stroke-width: 2.2; filter: url(#hand-rough); }
+  section.page:not([data-illust]) svg.fig use.badge { stroke: var(--ink-line); fill: #fffaf0; stroke-width: 2; filter: url(#hand-rough-thin); }
+  /* 印の丸は線で囲まず、役の色の淡い色面にする（線の丸は画面のボタンに見える） */
+  symbol[id^="b-"] > circle:first-child { stroke: none; }
   section.page:not([data-illust]) svg.fig use.badge.hero { fill: var(--hero-bg); }
   section.page:not([data-illust]) svg.fig use.badge.good { fill: var(--good-bg); }
   section.page:not([data-illust]) svg.fig use.badge.bad { fill: var(--bad-bg); }
@@ -165,7 +168,14 @@ CSS = r"""
   marker[id^="ah-"] { --hero: #44699c; --good: #4a7a58; --bad: #ab4a3e; --ext: #5a4c40; --supp: #8a6628; --line: #a39684; }
   /* 紙のざらつきと手描きの枠（スクリプトが置く .hand-grain・.hand-frame） */
   svg.fig .hand-grain { filter: url(#il-grain); mix-blend-mode: multiply; pointer-events: none; }
-  svg.fig .hand-frame { fill: none; stroke: #3b3127; stroke-width: 2; filter: url(#hand-rough); pointer-events: none; }
+  svg.fig .hand-frame { fill: none; stroke: #3b3127; stroke-width: 2.2; stroke-linejoin: round; filter: url(#hand-rough-thin); pointer-events: none; }
+  /* 抽象のページの四角も、同じ手描きの線と同じ紙の色で描く（ここだけ別の画風にしない：講評7回目）。主役は線を太くして示す */
+  section.page[data-abstract]:not([data-illust]) svg.fig .node > rect { fill: #f6efe2; stroke: var(--ink-line); stroke-width: 1.8; filter: url(#hand-rough-thin); }
+  section.page[data-abstract]:not([data-illust]) svg.fig .node > rect.hero { fill: #eef1f2; stroke-width: 2.8; }
+  svg.fig use.ghost { opacity: 1; }
+  /* 表紙は題と絵と一言だけにする。想定読者などの制作の情報は本の外の上（ヘッダー）に出す */
+  section.page[data-role="表紙"] .cover-foot { display: none; }
+  body:has(section.page[data-role="表紙"]) header.book-head .reader { visibility: visible; }
 """
 
 JS = r"""
@@ -177,7 +187,7 @@ JS = r"""
       r.setAttribute('class', cls); r.setAttribute('aria-hidden', 'true');
       r.setAttribute('x', vb.x - pad); r.setAttribute('y', vb.y - pad); r.setAttribute('width', vb.width + pad * 2); r.setAttribute('height', vb.height + pad * 2);
       if (rx) r.setAttribute('rx', rx); return r; };
-    fig.insertBefore(mk('hand-grain', 6), fig.firstChild);
+    fig.insertBefore(mk('hand-grain', 3), fig.firstChild);  // 紙のざらつきは枠の内側だけ（枠の外にはみ出すと台紙がずれて見える）
     fig.appendChild(mk('hand-frame', 5, 4));
   });
   // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 8 割に縮める
@@ -191,6 +201,7 @@ JS = r"""
 
 # 手描きの揺れ（絵本モードの il-rough と同じ値）。図の大きさによらず切れないよう、効く範囲を広く取る
 DEFS = """    <filter id="hand-rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="640"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="hand-rough-thin" filterUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="640"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" xChannelSelector="R" yChannelSelector="G"/></filter>
 """
 
 MARKER = re.compile(r'(<marker id="ah-[a-z]+" viewBox="0 0 10 10" refX=")[0-9.]+(" refY="5" markerWidth=")[0-9.]+(" markerHeight=")[0-9.]+(" orient="auto-start-reverse"><path d=")[^"]*(")')
