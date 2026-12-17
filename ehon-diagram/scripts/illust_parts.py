@@ -180,7 +180,10 @@ CSS = r"""
   svg.fig use.item-good { --item: var(--good); } svg.fig use.item-bad { --item: var(--bad); }
   /* 部品（symbol）の中の要素は use の影の木の中にあるので、祖先を付けたセレクタは当たらない。クラスだけで書く。
      色の値（--skin など）は use から受け継ぐ。use 自身の塗りは記号図の既定（背景色）を受け継がせない */
-  section.page[data-illust] svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 人物の絵は記号の図のページに置いても、記号の塗り（use.hero など）を受けない */
+  section.page svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 記号の図のページに置いた人物も、絵本のページと同じ肌・髪・線の色で描く（同じ人が別の絵柄にならない） */
+  section.page:not([data-illust]) svg.fig use[href^="#il-"] { --ink: #3b3127; --skin: #f3cba8; --cheek: #f19c8c; --hair: #3d2b20; --pants: #5b5f6b; --shoe: #4a3a2e; --paper: #fbf5e8; }
   /* 記号の部品（s-agent・s-doc など）もコマの中に置ける。紙の上で白く塗り、色クラスの線で描く（AI やプログラムは人の絵にしない） */
   section.page[data-illust] svg.fig use[href^="#s-"] { fill: var(--screen); stroke: var(--ext); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   section.page[data-illust] svg.fig use[href^="#s-"].hero { stroke: var(--hero); } section.page[data-illust] svg.fig use[href^="#s-"].good { stroke: var(--good); }

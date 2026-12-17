@@ -26,9 +26,9 @@
 
 | ブロック | 名前 | 形 | 外枠 x,y,w,h | 色 | 初登場 |
 |---|---|---|---|---|---|
-| customer | お客さん | s-person | 6,192,108,108 | hero | p1 |
+| customer | お客さん | s-person | 16,192,108,108 | hero | p1 |
 | shop | お店 | s-shop | 126,14,108,108 | ext | p1 |
-| warehouse | 倉庫 | s-warehouse | 246,192,108,108 | ext | p1 |
+| warehouse | 倉庫 | s-warehouse | 2416,192,108,108 | ext | p1 |
 
 ## ページ
 ### p1 注文は3人のリレーで届く

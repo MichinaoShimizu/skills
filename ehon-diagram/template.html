@@ -315,7 +315,10 @@
   svg.fig use.item-good { --item: var(--good); } svg.fig use.item-bad { --item: var(--bad); }
   /* 部品（symbol）の中の要素は use の影の木の中にあるので、祖先を付けたセレクタは当たらない。クラスだけで書く。
      色の値（--skin など）は use から受け継ぐ。use 自身の塗りは記号図の既定（背景色）を受け継がせない */
-  section.page[data-illust] svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 人物の絵は記号の図のページに置いても、記号の塗り（use.hero など）を受けない */
+  section.page svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 記号の図のページに置いた人物も、絵本のページと同じ肌・髪・線の色で描く（同じ人が別の絵柄にならない） */
+  section.page:not([data-illust]) svg.fig use[href^="#il-"] { --ink: #3b3127; --skin: #f3cba8; --cheek: #f19c8c; --hair: #3d2b20; --pants: #5b5f6b; --shoe: #4a3a2e; --paper: #fbf5e8; }
   /* 記号の部品（s-agent・s-doc など）もコマの中に置ける。紙の上で白く塗り、色クラスの線で描く（AI やプログラムは人の絵にしない） */
   section.page[data-illust] svg.fig use[href^="#s-"] { fill: var(--screen); stroke: var(--ext); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   section.page[data-illust] svg.fig use[href^="#s-"].hero { stroke: var(--hero); } section.page[data-illust] svg.fig use[href^="#s-"].good { stroke: var(--good); }
@@ -349,7 +352,7 @@
      UI の原色（#0969da など）は紙の上で浮く。補足（原文外）は紫をやめて黄土にする */
   :root {
     --fg: #2b2520; --muted: #675d53; --line: #a39684;
-    --hero: #2f62a3; --ext: #6f6357; --bad: #b4463a; --good: #3b7650; --supp: #8a6628;
+    --hero: #44699c; --ext: #6f6357; --bad: #ab4a3e; --good: #4a7a58; --supp: #8a6628;
     --hero-bg: #e3ecf6; --ext-bg: #f3eee6; --bad-bg: #f7e3df; --good-bg: #e2efe3; --supp-bg: #f6eedc;
     --plate: #f7f1e5; --spot: #fbe9bf; --label: #5d544b;
   }
@@ -364,7 +367,7 @@
     --hero-bg: #1f3350; --ext-bg: #2d2925; --bad-bg: #4a2723; --good-bg: #1f3a29; --supp-bg: #3d3220;
     --plate: #26231f; --spot: #4a3f26; --label: #c4b8a8; }
   /* 絵本モードの紙の上は、いつも明るい紙の色で描く */
-  section.page[data-illust] svg.fig { --hero: #2f62a3; --good: #3b7650; --bad: #b4463a; --ext: #6f6357; }
+  section.page[data-illust] svg.fig { --hero: #44699c; --good: #4a7a58; --bad: #ab4a3e; --ext: #6f6357; }
 
   /* ---- 主線は1色：記号の形の輪郭は、役によらず焦げ茶のインク（--ink-line）で描く。役の色は服・日よけなどの塗りに出る
      （講評：人物だけ青い主線で、建物は茶。主線の色の決まりが部品ごとに違う） */
@@ -378,23 +381,28 @@
 
   /* ---- 線：形の主線は 2、細部（.ln）は 1.3 で、主線と細部に階層をつける ---- */
   .ln { stroke-width: 1.3; }
-  svg.fig .arrow { stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  svg.fig .arrow { stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---- 強調：色を塗り替えず、半透明にもしない ----
      主役（.em）は線を少し太くし、背中に淡い光の円（スクリプトが置く .tk-spot）を敷く。
      脇役（.dim）は不透明のまま色を抜いて淡くする（半透明は汚れに見える） */
   /* 灰色にしきると「無効になった UI」に見える（講評2回目）。色を少し残して淡くする */
-  svg.fig .dim { opacity: .42; filter: saturate(.7); }
+  /* 彩度を抜くと泥っぽい灰色になる（講評4回目）。色相は残したまま紙に溶かす */
+  svg.fig .dim { opacity: .36; filter: none; }
   svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
   /* 光の円はぼかさず平塗りにする（ぼかしは線画の画風と合わない） */
   svg.fig .tk-spot circle { fill: var(--spot); opacity: .6; filter: url(#tk-soft); }
   .minimap .tk-spot { display: none; }
+  /* 「いまの場所」の小さな図は本の外に浮いてしおりとぶつかる（講評4回目）。柱とノンブルで足りるので出さない */
+  header.book-head .minimap { display: none; }
+  /* 記号（バッジ）の線を主線に近い太さにして、UI のアイコンに見えないようにする */
+  use.badge { stroke-width: 2.4; }
 
   /* 抽象のページ（data-abstract）の角丸四角は、空の枠にせず淡い色面にする（空の四角は描き忘れに見える） */
   section.page[data-abstract] svg.fig .node > rect:not(.fill) { fill: var(--ext-bg); }
   section.page[data-abstract] svg.fig .node > rect.hero:not(.fill) { fill: var(--hero-bg); }
   /* 抽象の四角の中の薄い形（use.ghost）：前のページの絵の名残り。塗らず、線だけを淡く */
-  svg.fig use.ghost { fill: none; stroke: var(--line); stroke-width: 1.4; opacity: .45; }
+  svg.fig use.ghost { fill: none; stroke: var(--line); stroke-width: 1.6; opacity: .6; }
   svg.fig use.ghost .tk { display: none; }
 
   /* 絵本モードのページがある本では、記号の図の線も絵と同じ焦げ茶のインクにし、揺れを少し強める（画風を1つにそろえる） */
@@ -407,6 +415,8 @@
   /* ---- 図の中の文字：小さく薄いラベルは品がない。名前とラベルを一段大きく、濃くする ---- */
   svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 12px; }
   svg.fig text.label { fill: var(--label); }
+  /* スマホでは図が縮むので、図の文字を一段大きくして実寸 12px 前後を保つ */
+  @media (max-width: 899px) { svg.fig text.small, svg.fig text.label, svg.fig text.name { font-size: 13.5px; } }
 
   /* ---- 本文の文字組み：字間を詰め、補助の文字を読める大きさと濃さにする ---- */
   section.page > h2 { letter-spacing: .01em; }
@@ -442,7 +452,7 @@
     /* 「いまの場所」の小さな図は、見開きでは本の外に浮いて見えるので出さない（柱とノンブルで足りる） */
     header.book-head .minimap { display: none; }
     /* 文は版の高さの中ほどから始める（上から約30%） */
-    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .36 - 56px); }
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .2 - 34px); }
     section.page.is-current:not([data-role="表紙"]) > h2 { font-size: 28px; }
     section.page.is-current:not([data-role="表紙"]) > .caption { font-size: 19.5px; line-height: 1.9; }
   }
