@@ -263,11 +263,13 @@ function inspectPage({ pageIndex, viewport }) {
   // コントラスト（薄めた要素は対象外）
   // 絵本モード（data-illust）の図は紙の色の上に描く。札の文字は紙と、コマ番号は番号の丸と比べる
   const illust = page.hasAttribute('data-illust');
-  const paperEl = illust && fig.querySelector('.paper');
+  const paperEl = illust && (fig.querySelector('svg.koma > .paper') || fig.querySelector('.paper'));
   const paperBg = paperEl ? toRGB(getComputedStyle(paperEl).fill) : null;
   texts.filter(t => !isDim(t)).forEach(t => {
     const fg = toRGB(getComputedStyle(t).fill);
     let bg = paperBg || pageBg;
+    // 札（.plate）の上の字は札の色と比べる（看板は濃い木の板に紙の色の字）
+    if (illust && t.previousElementSibling?.classList.contains('plate')) { const f = toRGB(getComputedStyle(t.previousElementSibling).fill); if (f && f.a > 0.5) bg = f; }
     if (illust && t.classList.contains('num')) { const dot = t.previousElementSibling; const f = dot && toRGB(getComputedStyle(dot).fill); if (f) bg = f; }
     const n = t.closest('.node'); const s = n && nodeShape.get(n);
     if (s && !t.classList.contains('name')) { const f = toRGB(getComputedStyle(s).fill); if (f && f.a > 0.5) bg = f; }

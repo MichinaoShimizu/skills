@@ -39,7 +39,10 @@ def stripes():
 def staff(cx, base, shirt, cap=False):
     """建物の前に立つ小さな人（店員・作業員）。建物は人の約2.5倍の高さ。お店と倉庫も「人がいる場所」に見せる（講評10回目）"""
     hy = base - 15.6
-    s = (f'<rect class="tk-pants" x="{cx-3}" y="{base-5.4}" width="6" height="5.4" rx="1"/>'
+    # 紙の色の縁取り：建物の線と人の線を離し、人が壁に貼り付いて見えないようにする（講評11回目）
+    s = (p('tk-halo', f'M{cx-5.4},{base+.6} C{cx-5.8},{base-11} {cx-3.4},{base-13.2} {cx},{base-13.2} C{cx+3.4},{base-13.2} {cx+5.8},{base-11} {cx+5.4},{base+.6} Z')
+         + c('tk-halo', cx, hy, 5)
+         + f'<rect class="tk-pants" x="{cx-3}" y="{base-5.4}" width="6" height="5.4" rx="1"/>'
          + p(f'tk-staff {shirt}', f'M{cx-4.4},{base-4.6} C{cx-4.6},{base-10.6} {cx-2.6},{base-12.2} {cx},{base-12.2} C{cx+2.6},{base-12.2} {cx+4.6},{base-10.6} {cx+4.4},{base-4.6} Z')
          + c('tk-skin', cx, hy, 3.7))
     s += (p('tk-cap', f'M{cx-3.9},{hy-.6} C{cx-3.9},{hy-4.8} {cx+3.9},{hy-4.8} {cx+3.9},{hy-.6} Z M{cx+2.6},{hy-1.4} H{cx+6} V{hy-.4} H{cx+2.6} Z') if cap
@@ -112,6 +115,7 @@ CSS = r"""
   .n-shirt { --n: #8cc79a; } .n-shirt2 { --n: #f2b872; } .n-awning { --n: #ee9a90; } .n-roof { --n: #cf8672; } .n-door { --n: #c48d5c; }
   /* 色はパステル寄りに：役の色も白を混ぜてやわらかくする（線の色は役の色のまま） */
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
+  .tk-halo { fill: #fffaf0; }
   .tk-shirt-green { fill: #9cc8a2; } .tk-shirt-orange { fill: #f0b46a; } .tk-cap { fill: #f1cf6a; }
   .tk > .tk-line { fill: none; }
   .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }

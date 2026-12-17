@@ -200,7 +200,13 @@ CSS = r"""
   .k-b1{fill:var(--b1)} .k-b2{fill:var(--b2)} .k-b3{fill:var(--b3)} .k-b4{fill:var(--b4)} .k-b5{fill:var(--b5)}
   /* 語りの札（text.narr）・看板（text.sign）・流れのラベル（text.flowlabel）。札と番号はスクリプトが付ける */
   section.page[data-illust] svg.fig text { fill: var(--ink); }
-  section.page[data-illust] svg.fig .plate { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+  section.page[data-illust] svg.fig .plate { fill: var(--paper); stroke: none; }
+  /* 看板（text.sign）は絵の中の木の札として描く：濃い木の板に紙の色の字、上に吊るす紐（枠付きの白いタグは画面の部品に見える：講評11回目） */
+  section.page[data-illust] svg.fig .plate.sign-plate { fill: #8a5a34; stroke: #3b2a1c; stroke-width: 1.2; filter: url(#il-rough); }
+  section.page[data-illust] svg.fig .sign-string { fill: none; stroke: #3b2a1c; stroke-width: 1; }
+  section.page[data-illust] svg.fig text.sign { fill: #fffaf0; font-weight: 700; }
+  /* 図全体の下地は敷かない（コマの外に紙の色がはみ出して見える）。紙はコマごとに敷く */
+  section.page[data-illust] svg.fig > rect.paper { fill: none; }
   section.page[data-illust] svg.fig .num-dot { fill: var(--hero); }
   section.page[data-illust] svg.fig text.num { fill: var(--paper); font-size: 11px; font-weight: 700; }
   section.page[data-illust] svg.fig text.narr, section.page[data-illust] svg.fig text.sign { font-size: 11px; }
@@ -248,6 +254,9 @@ JS = r"""
       if (narr) t.setAttribute('x', +t.getAttribute('x') + padL - 4);
       const bb = t.getBBox();
       const plate = mk('rect', { class: 'plate', x: bb.x - padL + (narr ? 0 : 0), y: bb.y - 3, width: bb.width + padL + 5, height: bb.height + 6, rx: 3 });
+      if (!narr) { plate.classList.add('sign-plate');
+        const sy = bb.y - 3, x1 = bb.x + 4, x2 = bb.x + bb.width - 4;
+        t.before(mk('path', { class: 'sign-string', d: `M${x1},${sy} L${(x1 + x2) / 2},${sy - 7} L${x2},${sy}` })); }
       t.before(plate);
       if (narr) {
         const cx = bb.x - padL + 10, cy = bb.y + bb.height / 2;

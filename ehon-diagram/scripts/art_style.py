@@ -49,7 +49,9 @@ CSS = r"""
   /* 灰色にしきると「無効になった UI」に見える（講評2回目）。色を少し残して淡くする */
   /* 彩度を抜くと泥っぽい灰色になる（講評4回目）。色相は残したまま紙に溶かす */
   /* 半透明だけだと灰色に濁る（講評8回目）。彩度を少し落とし明るくして、紙の色へ「引く」 */
-  svg.fig .dim { opacity: .5; filter: saturate(.55) brightness(1.2); }
+  svg.fig .dim { opacity: 1; filter: sepia(.2) saturate(.55) brightness(1.05); }
+  section.page:not([data-illust]) svg.fig .dim use[href^="#s-"]:not([href^="#s-gate"]) { stroke: #a39582; }
+  section.page:not([data-illust]) svg.fig .dim .name { fill: #8a7d6e; }
   svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
   /* 光の円はぼかさず平塗りにする（ぼかしは線画の画風と合わない） */
   /* 光の円はぼかさず、輪郭のある淡い色面にする（ぼかしは線画の画風と合わない：講評5回目） */
@@ -83,7 +85,7 @@ CSS = r"""
   /* 文節で改行する（「この／絵本」のような割れを防ぐ） */
   section.page > :is(h2, .caption, .note, ul, ol) { word-break: auto-phrase; }
   @media (max-width: 899px) { section.page > .caption { line-height: 1.75; } }
-  .caption { letter-spacing: .015em; }
+  .caption { letter-spacing: .015em; font-feature-settings: "palt"; }
   section.page > .kicker { letter-spacing: .08em; }
   section.page.is-current[data-runhead]::before { font-size: 12px; letter-spacing: .06em; }
   .src { font-size: 12px; font-family: var(--font-book); }
@@ -153,21 +155,26 @@ CSS = r"""
   section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { stroke: var(--ink-line); stroke-width: 2.4; stroke-linejoin: round; filter: url(#hand-rough-thin); }
   section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
   /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
-  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 2.6; filter: url(#hand-rough-thin); }
+  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 3.2; filter: url(#hand-rough); }
+  /* 道：矢印の下に土の色の太い帯を敷き、端を形の足元まで延ばす（矢印が宙に浮かない：講評11回目） */
+  section.page:not([data-illust]) svg.fig .road { fill: none; stroke: #ecdfc6; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
+  section.page:not([data-illust]) svg.fig .road-edge { fill: none; stroke: #d9c7a6; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
   /* 主役の矢印は人の服の青より一段濃い藍にして、服と矢印を見分ける */
   section.page:not([data-illust]) svg.fig .arrow.hero { stroke: #36507a; }
   marker#ah-hero { --hero: #36507a; }
   /* 動作の印（バッジ）：画面のアイコンに見えないよう、インクの手描きの線で、役の色の淡い塗りの丸に描く */
   section.page:not([data-illust]) svg.fig use.badge { stroke: var(--ink-line); fill: #fffaf0; stroke-width: 2; filter: url(#hand-rough-thin); }
   /* 印の丸は線で囲まず、役の色の淡い色面にする（線の丸は画面のボタンに見える） */
-  symbol[id^="b-"] > circle:first-child { stroke: none; }
+  symbol[id^="b-"] > circle:first-child { stroke: none; fill: none; }
+  section.page:not([data-illust]) svg.fig use.badge { filter: url(#hand-rough-thin) drop-shadow(0 0 1.2px #fffaf0) drop-shadow(0 0 1.2px #fffaf0); }
   section.page:not([data-illust]) svg.fig use.badge.hero { fill: var(--hero-bg); }
   section.page:not([data-illust]) svg.fig use.badge.good { fill: var(--good-bg); }
   section.page:not([data-illust]) svg.fig use.badge.bad { fill: var(--bad-bg); }
   section.page:not([data-illust]) svg.fig use.badge.ext { fill: #fffaf0; }
   /* 運ぶ物の札（矢印の上の小さな丸）も同じインクで */
   /* 運ぶ物の札：丸は役の色の淡い色面、中の物（紙・箱・本）は紙の色で塗ってインクで縁取る（線だけのアイコンに見せない） */
-  section.page:not([data-illust]) svg.fig .chip > circle { stroke: none; }
+  section.page:not([data-illust]) svg.fig .chip > circle { stroke: none; opacity: 0; }
+  section.page:not([data-illust]) svg.fig .chip > .icon { stroke-width: 1.6 !important; }
   section.page:not([data-illust]) svg.fig .chip > circle.hero { fill: var(--hero-bg); } section.page:not([data-illust]) svg.fig .chip > circle.good { fill: var(--good-bg); }
   section.page:not([data-illust]) svg.fig .chip > circle.bad { fill: var(--bad-bg); } section.page:not([data-illust]) svg.fig .chip > circle.supp { fill: var(--supp-bg); }
   section.page:not([data-illust]) svg.fig .chip > .icon { fill: #fffaf0; stroke: var(--ink-line); stroke-width: 1.4; stroke-linejoin: round; filter: url(#hand-rough-thin); }
@@ -198,6 +205,37 @@ JS = r"""
     fig.insertBefore(mk('hand-grain', 3), fig.firstChild);
     // 紙のざらつきは枠の内側だけ（枠の外にはみ出すと台紙がずれて見える）
     fig.appendChild(mk('hand-frame', 5, 4));
+  });
+  // 道：矢印ごとに、同じ道筋の土の帯を下に敷く。帯は矢印の両端から 16 延ばして形の足元に届かせる
+  document.querySelectorAll('section.page:not([data-illust]):not([data-abstract]) > svg.fig').forEach(fig => {
+    if (fig.querySelector('.road')) return;
+    const NS = 'http://www.w3.org/2000/svg', after = fig.querySelector(':scope > .hand-grain');
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('class', 'roads');
+    const edges = [], roads = [];
+    // 矢印のないページ（登場人物など）も、形の足元どうしを道でつなぎ、1枚の町の絵にする
+    const paths = [...fig.querySelectorAll('.arrow')];
+    if (!paths.length) {
+      const feet = [...fig.querySelectorAll(':scope > .node > use[href^="#s-"], :scope > .node > use[href^="#il-"]')].map(u => {
+        const g = k => +u.getAttribute(k) || 0; return { x: g('x') + g('width') / 2, y: g('y') + g('height') * .78 }; });
+      for (let i = 0; i + 1 < feet.length && feet.length <= 4; i++) {
+        const a = feet[i], b = feet[i + 1], dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1, k = Math.min(56, n * .3);
+        const q = document.createElementNS(NS, 'path');
+        q.setAttribute('d', `M${(a.x + dx / n * k).toFixed(1)},${(a.y + dy / n * k).toFixed(1)} L${(b.x - dx / n * k).toFixed(1)},${(b.y - dy / n * k).toFixed(1)}`);
+        paths.push(q);
+      }
+    }
+    paths.forEach(a => {
+      if (!a.getAttribute('class')) { a.setAttribute('class', 'road-tmp'); fig.appendChild(a); }
+      const L = a.getTotalLength(); if (!L) { a.classList.contains('road-tmp') && a.remove(); return; }
+      const p0 = a.getPointAtLength(0), p1 = a.getPointAtLength(Math.min(2, L)), q1 = a.getPointAtLength(L), q0 = a.getPointAtLength(Math.max(0, L - 2));
+      const ext = (p, q, k) => { const dx = p.x - q.x, dy = p.y - q.y, n = Math.hypot(dx, dy) || 1; return `${(p.x + dx / n * k).toFixed(1)},${(p.y + dy / n * k).toFixed(1)}`; };
+      const d = `M${ext(p0, p1, 16)} L` + a.getAttribute('d').replace(/^M\s*/, '') + ` L${ext(q1, q0, 16)}`;
+      for (const [cls, list] of [['road-edge', edges], ['road', roads]]) { const r = document.createElementNS(NS, 'path'); r.setAttribute('class', cls); r.setAttribute('d', d); list.push(r); }
+      if (a.classList.contains('road-tmp')) a.remove();
+    });
+    if (!roads.length) return;
+    [...edges, ...roads].forEach(r => g.appendChild(r));
+    fig.insertBefore(g, after ? after.nextSibling : fig.firstChild);
   });
   // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 2/3 に縮める（建物は人の約1.5倍）
   document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href^="#il-"]):not(.ghost)').forEach(u => {
