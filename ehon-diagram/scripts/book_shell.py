@@ -174,6 +174,11 @@ JS = r"""
   const still = () => navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wide = () => matchMedia('(min-width: 900px)').matches;
   let busy = false;
+  // 1回の操作で何枚も進まないように、めくった直後の入力を少しのあいだ受け付けない。
+  // めくる動きを省くとき（動きを減らす設定）は busy が立たないので、これだけが連打を止める
+  let quietUntil = 0;
+  const QUIET = 300;
+  const quiet = () => performance.now() < quietUntil;
 
   function place(from, cls, clip) {
     const c = from.cloneNode(true);
@@ -261,34 +266,49 @@ JS = r"""
     const from = sheets[i], forward = to > i;
     i = to;
     render();
+    quietUntil = performance.now() + QUIET;
     if (opts.instant || still() || !from.classList.contains('is-current')) { setCurrent(sheets[i]); return; }
     busy = true;
-    try { await turn(from, sheets[i], forward); } finally { busy = false; }
+    try { await turn(from, sheets[i], forward); } finally { busy = false; quietUntil = performance.now() + QUIET / 2; }
   }
+  // 利用者の操作（ボタン・キー・叩く・はらう）からめくるとき。めくった直後の重なった入力は捨てる
+  const step = n => { if (!quiet()) go(n); };
   // 検査（check.mjs）は show(k) で各ページを開く。0〜pages.length-1 の範囲で、めくらずに切り替える
   function show(n) { const to = Math.max(0, Math.min(pages.length - 1, n)); i = to; setCurrent(pages[to]); render(); }
 
-  prev.addEventListener('click', () => go(i - 1));
-  next.addEventListener('click', () => go(i + 1));
+  prev.addEventListener('click', () => step(i - 1));
+  next.addEventListener('click', () => step(i + 1));
+  const KEYS = { ArrowLeft: -1, PageUp: -1, ArrowRight: 1, PageDown: 1, ' ': 1, Home: 0, End: 0 };
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, textarea, [contenteditable]')) return;
-    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(i - 1); }
-    if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { e.preventDefault(); go(i + 1); }
-    if (e.key === ' ' && e.shiftKey) { e.preventDefault(); go(i - 1); }
-    if (e.key === 'Home') go(0);
-    if (e.key === 'End') go(pages.length);
+    if (!(e.key in KEYS)) return;
+    // ボタンにフォーカスがあるときのスペース・Enter は、ボタンの押下（click）として1回だけ扱う
+    if (e.key === ' ' && e.target.closest('button')) return;
+    e.preventDefault();
+    // 押しっぱなしの自動連打ではめくらない（1回押すと1枚）
+    if (e.repeat) return;
+    if (e.key === 'Home') return step(0);
+    if (e.key === 'End') return step(pages.length);
+    const d = e.key === ' ' && e.shiftKey ? -1 : KEYS[e.key];
+    step(i + d);
   });
   // 紙の左右の端を叩く・横にはらう
   let sx = null, sy = null;
-  book.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+  book.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button > 0 || e.target.closest('a, button, input, summary')) { sx = null; return; }
+    sx = e.clientX; sy = e.clientY;
+  });
+  // スクロールなどでブラウザが指を引き取ったら、はらう操作として数えない
+  book.addEventListener('pointercancel', () => { sx = null; });
   book.addEventListener('pointerup', e => {
-    if (sx === null) return;
+    if (sx === null || !e.isPrimary) return;
     const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
     if (e.target.closest('a, button, input, summary')) return;
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { go(i + (dx < 0 ? 1 : -1)); return; }
+    // はらうのは指とペンだけ（マウスの横のドラッグは、文字を選ぶ操作なのでめくらない）
+    if (e.pointerType !== 'mouse' && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) { step(i + (dx < 0 ? 1 : -1)); return; }
     if (Math.abs(dx) < 6 && Math.abs(dy) < 6 && !String(getSelection())) {
       const r = sheets[i].getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
-      if (x > .82) go(i + 1); else if (x < .18) go(i - 1);
+      if (x > .82) step(i + 1); else if (x < .18) step(i - 1);
     }
   });
   window.ehon = { show, go, get index() { return i; }, get length() { return pages.length; } };
