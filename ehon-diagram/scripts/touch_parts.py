@@ -100,7 +100,7 @@ CSS = r"""
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
   .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
-  .tk-wood { fill: #c9925a; } .tk-wood-dark { fill: #b27c47; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
+  .tk-wood { fill: #cfab84; } .tk-wood-dark { fill: #b89068; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
   .tk-gold { fill: #f1cf6a; } .tk > .tk-rim { fill: none; stroke: #d7a93a; stroke-width: 1.6; } .tk-yellow { fill: #f6cf55; }
   .tk-card { fill: #dcae74; } .tk-card-dark { fill: #c8945c; } .tk-card-light { fill: #eac690; } .tk > .tk-tape { fill: none; stroke: #f3e3c2; stroke-width: 3.2; }
   /* 手描きの揺れ（記号の図だけ。絵本モードのページは自前の線を使う） */
@@ -130,13 +130,13 @@ JS = r"""
       const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
       e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h * .93); e.setAttribute('rx', w * .46); e.setAttribute('ry', h * .09);
       const role = ['hero', 'good', 'bad', 'supp'].find(k => u.classList.contains(k));
-      e.style.setProperty('--c-bg', role ? `var(--${role}-bg)` : 'rgba(190, 160, 110, .28)');
+      e.style.setProperty('--c-bg', 'rgba(190, 160, 110, .30)');  // 影は役によらず同じ色（講評：地面の色が部品ごとに違う）
       if (u.closest('.node')?.classList.contains('dim')) e.style.opacity = '.35';
       g.appendChild(e);
       // 主役（.em）の背中に淡い光の円を敷く（色を塗り替えずに強調する）
       if (u.closest('.node')?.classList.contains('em')) {
         const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .72);
+        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .62);
         spot.appendChild(c);
       }
     });

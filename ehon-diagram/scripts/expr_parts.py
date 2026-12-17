@@ -30,12 +30,14 @@ def badge(name, inner):
 
 # ---- 条件の関所（64×64）。矢印の途中に置き、「ここを通れるのは条件を満たすときだけ」を言う ----
 # 開いた関所（s-gate）は条件を満たす道、閉じた関所（s-gate-shut）は満たさない道に置く
-GATE_POSTS = '<rect x="6" y="20" width="8" height="38" rx="2"/><rect x="50" y="20" width="8" height="38" rx="2"/>'
+# 関所は丸い札の地（.gate-plate）の上に描く。矢印の上に置いても、線の破片に見えない（講評3回目）
+GATE_POSTS = ('<circle class="gate-plate" cx="32" cy="32" r="31"/>'
+              '<rect x="13" y="24" width="7" height="30" rx="2"/><rect x="44" y="24" width="7" height="30" rx="2"/>')
 SYMBOLS = {
-    'gate': GATE_POSTS + '<path d="M10,22 L44,4.5 L46.6,9.6 L12.6,27 Z"/>'
-            '<g class="tk"><path class="tk-stripe" d="M20,17 L24.6,14.6 M30,11.9 L34.6,9.5"/></g>',
-    'gate-shut': GATE_POSTS + '<rect x="12" y="27" width="40" height="7" rx="2"/>'
-                 '<g class="tk"><path class="tk-stripe" d="M20,30.5 H25 M31,30.5 H36 M42,30.5 H47"/></g>',
+    'gate': GATE_POSTS + '<path d="M16.5,26 L44,11.5 L46.4,16 L19,30.5 Z"/>'
+            '<g class="tk"><path class="tk-stripe" d="M25,22.5 L29,20.4 M34,17.8 L38,15.7"/></g>',
+    'gate-shut': GATE_POSTS + '<rect x="16" y="31" width="32" height="6" rx="2"/>'
+                 '<g class="tk"><path class="tk-stripe" d="M22,34 H26 M30,34 H34 M38,34 H42"/></g>',
     # 窓口：カウンターの台と、上に吊るした札、台の上の呼び鈴
     'counter': '<rect x="6" y="34" width="52" height="24" rx="2"/><rect x="2" y="30" width="60" height="6" rx="2"/>'
                '<rect x="18" y="6" width="28" height="13" rx="2"/><path class="ln" d="M24,6 V1 M40,6 V1 M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/>'
@@ -67,6 +69,7 @@ CSS = r"""
   .tk > .tk-stripe { fill: none; stroke: #ee9a90; stroke-width: 3.4; stroke-linecap: butt; }
   .tk-book1 { fill: #e7a08f; } .tk-book2 { fill: #9fc3dc; } .tk-book3 { fill: #a8d0a0; }
   .minimap use.badge { display: none; }
+  .gate-plate { fill: var(--bg); stroke-width: 1.4; }
 """
 
 def put(s, b, e, content, anchor):

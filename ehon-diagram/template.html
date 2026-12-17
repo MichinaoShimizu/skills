@@ -121,6 +121,7 @@
   .tk > .tk-stripe { fill: none; stroke: #ee9a90; stroke-width: 3.4; stroke-linecap: butt; }
   .tk-book1 { fill: #e7a08f; } .tk-book2 { fill: #9fc3dc; } .tk-book3 { fill: #a8d0a0; }
   .minimap use.badge { display: none; }
+  .gate-plate { fill: var(--bg); stroke-width: 1.4; }
 /* expr:css:end */
 /* touch:css:begin */
 
@@ -141,7 +142,7 @@
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
   .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
-  .tk-wood { fill: #c9925a; } .tk-wood-dark { fill: #b27c47; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
+  .tk-wood { fill: #cfab84; } .tk-wood-dark { fill: #b89068; } .tk-metal { fill: #d3d9df; } .tk-led { fill: #5fb35f; }
   .tk-gold { fill: #f1cf6a; } .tk > .tk-rim { fill: none; stroke: #d7a93a; stroke-width: 1.6; } .tk-yellow { fill: #f6cf55; }
   .tk-card { fill: #dcae74; } .tk-card-dark { fill: #c8945c; } .tk-card-light { fill: #eac690; } .tk > .tk-tape { fill: none; stroke: #f3e3c2; stroke-width: 3.2; }
   /* 手描きの揺れ（記号の図だけ。絵本モードのページは自前の線を使う） */
@@ -365,6 +366,16 @@
   /* 絵本モードの紙の上は、いつも明るい紙の色で描く */
   section.page[data-illust] svg.fig { --hero: #2f62a3; --good: #3b7650; --bad: #b4463a; --ext: #6f6357; }
 
+  /* ---- 主線は1色：記号の形の輪郭は、役によらず焦げ茶のインク（--ink-line）で描く。役の色は服・日よけなどの塗りに出る
+     （講評：人物だけ青い主線で、建物は茶。主線の色の決まりが部品ごとに違う） */
+  :root { --ink-line: #6b5e53; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink-line: #c9bba8; } }
+  :root[data-theme="dark"] { --ink-line: #c9bba8; }
+  section.page:not([data-illust]) svg.fig use[href^="#s-"]:is(.hero, .ext, .good, .bad):not([href^="#s-gate"]) { stroke: var(--ink-line); }
+  body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ink-line: #4a3c30; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ink-line: #c9bba8; } }
+  :root[data-theme="dark"] body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ink-line: #c9bba8; }
+
   /* ---- 線：形の主線は 2、細部（.ln）は 1.3 で、主線と細部に階層をつける ---- */
   .ln { stroke-width: 1.3; }
   svg.fig .arrow { stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -373,15 +384,18 @@
      主役（.em）は線を少し太くし、背中に淡い光の円（スクリプトが置く .tk-spot）を敷く。
      脇役（.dim）は不透明のまま色を抜いて淡くする（半透明は汚れに見える） */
   /* 灰色にしきると「無効になった UI」に見える（講評2回目）。色を少し残して淡くする */
-  svg.fig .dim { opacity: 1; filter: saturate(.3) contrast(.62) brightness(1.14); }
+  svg.fig .dim { opacity: .42; filter: saturate(.7); }
   svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
   /* 光の円はぼかさず平塗りにする（ぼかしは線画の画風と合わない） */
-  svg.fig .tk-spot circle { fill: var(--spot); opacity: .7; }
+  svg.fig .tk-spot circle { fill: var(--spot); opacity: .6; filter: url(#tk-soft); }
   .minimap .tk-spot { display: none; }
 
   /* 抽象のページ（data-abstract）の角丸四角は、空の枠にせず淡い色面にする（空の四角は描き忘れに見える） */
   section.page[data-abstract] svg.fig .node > rect:not(.fill) { fill: var(--ext-bg); }
   section.page[data-abstract] svg.fig .node > rect.hero:not(.fill) { fill: var(--hero-bg); }
+  /* 抽象の四角の中の薄い形（use.ghost）：前のページの絵の名残り。塗らず、線だけを淡く */
+  svg.fig use.ghost { fill: none; stroke: var(--line); stroke-width: 1.4; opacity: .45; }
+  svg.fig use.ghost .tk { display: none; }
 
   /* 絵本モードのページがある本では、記号の図の線も絵と同じ焦げ茶のインクにし、揺れを少し強める（画風を1つにそろえる） */
   body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ext: #4a3c30; }
@@ -428,7 +442,7 @@
     /* 「いまの場所」の小さな図は、見開きでは本の外に浮いて見えるので出さない（柱とノンブルで足りる） */
     header.book-head .minimap { display: none; }
     /* 文は版の高さの中ほどから始める（上から約30%） */
-    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .30 - 56px); }
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .36 - 56px); }
     section.page.is-current:not([data-role="表紙"]) > h2 { font-size: 28px; }
     section.page.is-current:not([data-role="表紙"]) > .caption { font-size: 19.5px; line-height: 1.9; }
   }
@@ -442,8 +456,10 @@
     background: none; box-shadow: none; color: var(--cover-ink); font-size: 34px; letter-spacing: .04em; padding: 10px 6px 4px;
   }
   section.page[data-role="表紙"] > h2::after { content: ""; display: block; width: 48px; height: 3px; margin: 14px auto 0; border-radius: 2px; background: #e3c98a; }
-  section.page[data-role="表紙"] > svg.fig { margin: auto 0; padding: 0; border-radius: 12px; max-height: calc(var(--page-h) * .62); box-shadow: 0 0 0 5px rgba(247, 241, 227, .9), 0 6px 18px rgba(0,0,0,.3); }
+  section.page[data-role="表紙"] > svg.fig { margin: auto 0; padding: 0; border-radius: 22px; max-height: calc(var(--page-h) * .62); box-shadow: 0 8px 22px rgba(0,0,0,.28); }
   section.page[data-role="表紙"] > .caption { font-size: 17px; letter-spacing: .02em; }
+  /* 表紙の絵は横幅いっぱいに縮むので、名前を少し大きくして小さな画面でも読めるようにする */
+  section.page[data-role="表紙"] svg.fig text.name, section.page[data-role="表紙"] svg.fig text.label { font-size: 14px; }
 /* art:css:end */
 </style>
 </head>
@@ -500,8 +516,8 @@
     <symbol id="b-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M12,18 V6.5 M7.8,10.7 L12,6.5 L16.2,10.7"/></symbol>
     <symbol id="b-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M12,6 V17.5 M7.8,13.3 L12,17.5 L16.2,13.3"/></symbol>
     <symbol id="b-write" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M7,17 L7.6,14 L15.4,6.2 L17.8,8.6 L10,16.4 Z M6.5,19 H17.5"/></symbol>
-    <symbol id="s-gate" viewBox="0 0 64 64"><rect x="6" y="20" width="8" height="38" rx="2"/><rect x="50" y="20" width="8" height="38" rx="2"/><path d="M10,22 L44,4.5 L46.6,9.6 L12.6,27 Z"/><g class="tk"><path class="tk-stripe" d="M20,17 L24.6,14.6 M30,11.9 L34.6,9.5"/></g></symbol>
-    <symbol id="s-gate-shut" viewBox="0 0 64 64"><rect x="6" y="20" width="8" height="38" rx="2"/><rect x="50" y="20" width="8" height="38" rx="2"/><rect x="12" y="27" width="40" height="7" rx="2"/><g class="tk"><path class="tk-stripe" d="M20,30.5 H25 M31,30.5 H36 M42,30.5 H47"/></g></symbol>
+    <symbol id="s-gate" viewBox="0 0 64 64"><circle class="gate-plate" cx="32" cy="32" r="31"/><rect x="13" y="24" width="7" height="30" rx="2"/><rect x="44" y="24" width="7" height="30" rx="2"/><path d="M16.5,26 L44,11.5 L46.4,16 L19,30.5 Z"/><g class="tk"><path class="tk-stripe" d="M25,22.5 L29,20.4 M34,17.8 L38,15.7"/></g></symbol>
+    <symbol id="s-gate-shut" viewBox="0 0 64 64"><circle class="gate-plate" cx="32" cy="32" r="31"/><rect x="13" y="24" width="7" height="30" rx="2"/><rect x="44" y="24" width="7" height="30" rx="2"/><rect x="16" y="31" width="32" height="6" rx="2"/><g class="tk"><path class="tk-stripe" d="M22,34 H26 M30,34 H34 M38,34 H42"/></g></symbol>
     <symbol id="s-counter" viewBox="0 0 64 64"><rect x="6" y="34" width="52" height="24" rx="2"/><rect x="2" y="30" width="60" height="6" rx="2"/><rect x="18" y="6" width="28" height="13" rx="2"/><path class="ln" d="M24,6 V1 M40,6 V1 M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/><g class="tk"><rect class="tk-wood" x="7.6" y="37.4" width="48.8" height="19" rx="1"/><rect class="tk-wood-dark" x="3.4" y="31.2" width="57.2" height="3.6" rx="1"/><rect class="tk-c n-awning" x="19.6" y="7.6" width="24.8" height="9.8" rx="1.4"/><path class="tk-gold" d="M22.6,29.4 A5.4,5.4 0 0 1 33.4,29.4 Z"/></g><path class="ln" d="M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/></symbol>
     <symbol id="s-shelf" viewBox="0 0 64 64"><rect x="8" y="5" width="48" height="54" rx="2"/><path class="ln" d="M8,23 H56 M8,41 H56"/><g class="tk"><rect class="tk-wood" x="9.6" y="6.6" width="44.8" height="50.8" rx="1"/><rect class="tk-book1" x="12" y="10" width="5" height="12" rx=".8"/><rect class="tk-book2" x="18" y="12" width="4" height="10" rx=".8"/><rect class="tk-book3" x="23" y="9" width="5" height="13" rx=".8"/><rect class="tk-book1" x="29" y="11" width="4" height="11" rx=".8"/><rect class="tk-book3" x="12" y="28" width="4" height="12" rx=".8"/><rect class="tk-book2" x="17" y="27" width="6" height="13" rx=".8"/><rect class="tk-book1" x="24" y="29" width="4" height="11" rx=".8"/><rect class="tk-book2" x="36" y="28" width="5" height="12" rx=".8"/><rect class="tk-book3" x="42" y="27" width="4" height="13" rx=".8"/><rect class="tk-book2" x="12" y="45" width="6" height="13" rx=".8"/><rect class="tk-book1" x="19" y="46" width="4" height="12" rx=".8"/><rect class="tk-book3" x="30" y="45" width="5" height="13" rx=".8"/><rect class="tk-book1" x="46" y="47" width="5" height="11" rx=".8"/></g><path class="ln" d="M8,23 H56 M8,41 H56"/></symbol>
 <!-- expr:defs:end -->
@@ -694,13 +710,13 @@
       const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
       e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h * .93); e.setAttribute('rx', w * .46); e.setAttribute('ry', h * .09);
       const role = ['hero', 'good', 'bad', 'supp'].find(k => u.classList.contains(k));
-      e.style.setProperty('--c-bg', role ? `var(--${role}-bg)` : 'rgba(190, 160, 110, .28)');
+      e.style.setProperty('--c-bg', 'rgba(190, 160, 110, .30)');  // 影は役によらず同じ色（講評：地面の色が部品ごとに違う）
       if (u.closest('.node')?.classList.contains('dim')) e.style.opacity = '.35';
       g.appendChild(e);
       // 主役（.em）の背中に淡い光の円を敷く（色を塗り替えずに強調する）
       if (u.closest('.node')?.classList.contains('em')) {
         const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .72);
+        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .62);
         spot.appendChild(c);
       }
     });
