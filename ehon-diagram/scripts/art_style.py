@@ -48,7 +48,8 @@ CSS = r"""
      脇役（.dim）は不透明のまま色を抜いて淡くする（半透明は汚れに見える） */
   /* 灰色にしきると「無効になった UI」に見える（講評2回目）。色を少し残して淡くする */
   /* 彩度を抜くと泥っぽい灰色になる（講評4回目）。色相は残したまま紙に溶かす */
-  svg.fig .dim { opacity: .36; filter: none; }
+  /* 半透明だけだと灰色に濁る（講評8回目）。彩度を少し落とし明るくして、紙の色へ「引く」 */
+  svg.fig .dim { opacity: .5; filter: saturate(.55) brightness(1.2); }
   svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
   /* 光の円はぼかさず平塗りにする（ぼかしは線画の画風と合わない） */
   /* 光の円はぼかさず、輪郭のある淡い色面にする（ぼかしは線画の画風と合わない：講評5回目） */
@@ -145,7 +146,8 @@ CSS = r"""
   section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { background: var(--paper); border-radius: 3px; }
   @media (max-width: 899px) { section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { padding: 10px 7px; } }
   /* 線：形の主線はインクの焦げ茶で、コマ絵と同じ揺れ（il-rough）。太さは実寸で約3px */
-  section.page:not([data-illust]) svg.fig use[href^="#s-"]:not([href^="#s-gate"]) { stroke: var(--ink-line); stroke-width: 1.75; filter: url(#hand-rough); }
+  /* 角は丸く結ぶ（揺れで角に白い欠けが出るのを防ぐ：講評8回目） */
+  section.page:not([data-illust]) svg.fig use[href^="#s-"]:not([href^="#s-gate"]) { stroke: var(--ink-line); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; filter: url(#hand-rough-thin); }
   section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { filter: url(#hand-rough); }
   section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
   /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
@@ -190,12 +192,12 @@ JS = r"""
     fig.insertBefore(mk('hand-grain', 3), fig.firstChild);  // 紙のざらつきは枠の内側だけ（枠の外にはみ出すと台紙がずれて見える）
     fig.appendChild(mk('hand-frame', 5, 4));
   });
-  // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 8 割に縮める
+  // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 2/3 に縮める（建物は人の約1.5倍）
   document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href="#il-stand"]):not(.ghost)').forEach(u => {
     if (u.hasAttribute('transform')) return;
     const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
     const cx = x + w / 2, by = y + h * .94;
-    u.setAttribute('transform', `translate(${cx} ${by}) scale(.8) translate(${-cx} ${-by})`);
+    u.setAttribute('transform', `translate(${cx} ${by}) scale(.66) translate(${-cx} ${-by})`);
   });
 """
 

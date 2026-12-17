@@ -383,7 +383,8 @@
      脇役（.dim）は不透明のまま色を抜いて淡くする（半透明は汚れに見える） */
   /* 灰色にしきると「無効になった UI」に見える（講評2回目）。色を少し残して淡くする */
   /* 彩度を抜くと泥っぽい灰色になる（講評4回目）。色相は残したまま紙に溶かす */
-  svg.fig .dim { opacity: .36; filter: none; }
+  /* 半透明だけだと灰色に濁る（講評8回目）。彩度を少し落とし明るくして、紙の色へ「引く」 */
+  svg.fig .dim { opacity: .5; filter: saturate(.55) brightness(1.2); }
   svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
   /* 光の円はぼかさず平塗りにする（ぼかしは線画の画風と合わない） */
   /* 光の円はぼかさず、輪郭のある淡い色面にする（ぼかしは線画の画風と合わない：講評5回目） */
@@ -480,7 +481,8 @@
   section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { background: var(--paper); border-radius: 3px; }
   @media (max-width: 899px) { section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { padding: 10px 7px; } }
   /* 線：形の主線はインクの焦げ茶で、コマ絵と同じ揺れ（il-rough）。太さは実寸で約3px */
-  section.page:not([data-illust]) svg.fig use[href^="#s-"]:not([href^="#s-gate"]) { stroke: var(--ink-line); stroke-width: 1.75; filter: url(#hand-rough); }
+  /* 角は丸く結ぶ（揺れで角に白い欠けが出るのを防ぐ：講評8回目） */
+  section.page:not([data-illust]) svg.fig use[href^="#s-"]:not([href^="#s-gate"]) { stroke: var(--ink-line); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; filter: url(#hand-rough-thin); }
   section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { filter: url(#hand-rough); }
   section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
   /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
@@ -528,7 +530,7 @@
       - 外形の線の色は use 側の色クラスで決まる。中の色の細部（<g class="tk">）は scripts/touch_parts.py が足す（手で書かない）
       - 足すときも同じ作り（64×64・線だけ・線は10本程度まで）にする
     -->
-    <symbol id="s-person" viewBox="0 0 64 64"><path d="M25,47 V60.5 H30.6 V47 Z M33.4,47 V60.5 H39 V47 Z"/><path d="M21,37.5 L14.6,47.2 L18,49.2 L23.6,41 Z M43,37.5 L49.4,47.2 L46,49.2 L40.4,41 Z"/><path d="M19.5,49 C19.5,36.5 24,31 32,31 C40,31 44.5,36.5 44.5,49 Z"/><circle cx="32" cy="17" r="13.5"/><g class="tk"><path class="tk-pants" d="M26.2,47 V59.3 H29.4 V47 Z M34.6,47 V59.3 H37.8 V47 Z"/><path class="tk-c n-shirt" d="M21.3,38.6 L16.2,46.8 L17.8,47.7 L22.8,40.4 Z M42.7,38.6 L47.8,46.8 L46.2,47.7 L41.2,40.4 Z"/><path class="tk-c n-shirt" d="M21,47.8 C21,37.6 25,32.4 32,32.4 C39,32.4 43,37.6 43,47.8 Z"/><circle class="tk-skin" cx="16.4" cy="48.6" r="2.4"/><circle class="tk-skin" cx="47.6" cy="48.6" r="2.4"/><circle class="tk-skin" cx="32" cy="17" r="12.2"/><path class="tk-hair" d="M20.776,13.95 C20.410000000000004,2.360000000000001 43.589999999999996,2.360000000000001 43.224000000000004,13.95 C38.71,9.436 33.83,10.9 32,8.704 C29.56,11.144 24.68,9.68 20.776,13.95 Z"/><circle class="tk-ink" cx="26.876" cy="19.684" r="1.159"/><circle class="tk-ink" cx="37.124" cy="19.684" r="1.159"/><ellipse class="tk-blush" cx="24.4" cy="23.1" rx="2.4" ry="1.5"/><ellipse class="tk-blush" cx="39.6" cy="23.1" rx="2.4" ry="1.5"/><path class="tk-line" d="M30.5,22.1 Q32,23.7 33.5,22.1"/></g></symbol>
+    <symbol id="s-person" viewBox="0 0 64 64"><path d="M25,47 V60.5 H30.6 V47 Z M33.4,47 V60.5 H39 V47 Z"/><path d="M21.6,36.4 C18.2,39.4 16.4,43.6 15.8,48.6 L19.8,49.2 C20.4,45.2 21.6,42.4 23.8,40.2 Z M42.4,36.4 C45.8,39.4 47.6,43.6 48.2,48.6 L44.2,49.2 C43.6,45.2 42.4,42.4 40.2,40.2 Z"/><circle cx="17.8" cy="50.6" r="2.9"/><circle cx="46.2" cy="50.6" r="2.9"/><path d="M19.5,49 C19.5,36.5 24,31 32,31 C40,31 44.5,36.5 44.5,49 Z"/><circle cx="32" cy="17" r="13.5"/><g class="tk"><path class="tk-pants" d="M26.2,47 V59.3 H29.4 V47 Z M34.6,47 V59.3 H37.8 V47 Z"/><path class="tk-c n-shirt" d="M21.8,37.8 C19,40.4 17.6,44 17.1,47.8 L18.8,48 C19.4,44.6 20.6,42 22.6,40.2 Z M42.2,37.8 C45,40.4 46.4,44 46.9,47.8 L45.2,48 C44.6,44.6 43.4,42 41.4,40.2 Z"/><path class="tk-c n-shirt" d="M21,47.8 C21,37.6 25,32.4 32,32.4 C39,32.4 43,37.6 43,47.8 Z"/><circle class="tk-skin" cx="17.8" cy="50.6" r="2.1"/><circle class="tk-skin" cx="46.2" cy="50.6" r="2.1"/><circle class="tk-skin" cx="32" cy="17" r="12.2"/><path class="tk-hair" d="M20.776,13.95 C20.410000000000004,2.360000000000001 43.589999999999996,2.360000000000001 43.224000000000004,13.95 C38.71,9.436 33.83,10.9 32,8.704 C29.56,11.144 24.68,9.68 20.776,13.95 Z"/><circle class="tk-ink" cx="26.876" cy="19.684" r="1.159"/><circle class="tk-ink" cx="37.124" cy="19.684" r="1.159"/><ellipse class="tk-blush" cx="24.4" cy="23.1" rx="2.4" ry="1.5"/><ellipse class="tk-blush" cx="39.6" cy="23.1" rx="2.4" ry="1.5"/><path class="tk-line" d="M30.5,22.1 Q32,23.7 33.5,22.1"/></g></symbol>
     <symbol id="s-people" viewBox="0 0 64 64"><path d="M36,61 C36,45 58,45 58,61 Z"/><circle cx="45" cy="30" r="10.2"/><path d="M7,61 C7,41 35,41 35,61 Z"/><circle cx="21" cy="26" r="12.4"/><g class="tk"><path class="tk-c-mid n-shirt2" d="M37.5,59.6 C38,47.5 56,47.5 56.5,59.6 Z"/><circle class="tk-skin" cx="45" cy="30" r="8.8"/><path class="tk-hair" d="M36.903999999999996,27.8 C36.64,19.439999999999998 53.36,19.439999999999998 53.096000000000004,27.8 C49.84,24.544 46.32,25.6 45,24.016 C43.24,25.776 39.72,24.72 36.903999999999996,27.8 Z"/><circle class="tk-ink" cx="41.304" cy="31.936" r="0.9"/><circle class="tk-ink" cx="48.696" cy="31.936" r="0.9"/><ellipse class="tk-blush" cx="39.5" cy="34.4" rx="1.8" ry="1.1"/><ellipse class="tk-blush" cx="50.5" cy="34.4" rx="1.8" ry="1.1"/><path class="tk-line" d="M43.9,33.7 Q45,34.8 46.1,33.7"/><path class="tk-c n-shirt" d="M8.5,59.6 C9,44 33,44 33.5,59.6 Z"/><circle class="tk-skin" cx="21" cy="26" r="11"/><path class="tk-hair" d="M10.879999999999999,23.25 C10.55,12.8 31.45,12.8 31.12,23.25 C27.05,19.18 22.65,20.5 21,18.52 C18.8,20.72 14.4,19.4 10.879999999999999,23.25 Z"/><circle class="tk-ink" cx="16.38" cy="28.42" r="1.045"/><circle class="tk-ink" cx="25.62" cy="28.42" r="1.045"/><ellipse class="tk-blush" cx="14.2" cy="31.5" rx="2.2" ry="1.3"/><ellipse class="tk-blush" cx="27.8" cy="31.5" rx="2.2" ry="1.3"/><path class="tk-line" d="M19.7,30.6 Q21,32.0 22.3,30.6"/></g></symbol>
     <symbol id="s-shop" viewBox="0 0 64 64"><path d="M12,26 V58 H52 V26"/><path d="M8,26 L14,8 H50 L56,26 Z"/><path class="ln" d="M27,58 V40 H37 V58 M8,26 H56"/><g class="tk"><rect class="tk-wall" x="13.4" y="27.4" width="37.2" height="29.2"/><rect class="tk-glass" x="16" y="31" width="8" height="8" rx="1"/><rect class="tk-glass" x="40" y="31" width="8" height="8" rx="1"/><rect class="tk-wood" x="28.2" y="41.2" width="7.6" height="15.8"/><path class="tk-c n-awning" d="M15.0,9.4 H20.7 L17.0,24.8 H9.5 Z"/><path class="tk-paper" d="M20.7,9.4 H26.3 L24.5,24.8 H17.0 Z"/><path class="tk-c n-awning" d="M26.3,9.4 H32.0 L32.0,24.8 H24.5 Z"/><path class="tk-paper" d="M32.0,9.4 H37.7 L39.5,24.8 H32.0 Z"/><path class="tk-c n-awning" d="M37.7,9.4 H43.4 L47.0,24.8 H39.5 Z"/><path class="tk-paper" d="M43.4,9.4 H49.0 L54.5,24.8 H47.0 Z"/><path class="tk-c n-awning" d="M8.5,26 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 q3.9,5 7.8,0 Z"/></g><path class="ln" d="M27,58 V40 H37 V58 M8,26 H56"/></symbol>
     <symbol id="s-warehouse" viewBox="0 0 64 64"><path d="M6,26 L32,8 L58,26 V58 H6 Z"/><path class="ln" d="M18,58 V36 H46 V58 M18,43 H46 M18,50 H46"/><g class="tk"><path class="tk-wall2" d="M8,27.4 L32,10.6 L56,27.4 V56.6 H8 Z"/><path class="tk-c n-roof" d="M7.4,25 L32,8.6 L56.6,25 V29.4 L32,13.2 L7.4,29.4 Z"/><rect class="tk-metal" x="19.2" y="37.2" width="25.6" height="19.6"/><circle class="tk-glass" cx="32" cy="22.5" r="3.2"/></g><path class="ln" d="M18,58 V36 H46 V58 M18,43 H46 M18,50 H46"/></symbol>
@@ -792,12 +794,12 @@
     fig.insertBefore(mk('hand-grain', 3), fig.firstChild);  // 紙のざらつきは枠の内側だけ（枠の外にはみ出すと台紙がずれて見える）
     fig.appendChild(mk('hand-frame', 5, 4));
   });
-  // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 8 割に縮める
+  // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 2/3 に縮める（建物は人の約1.5倍）
   document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href="#il-stand"]):not(.ghost)').forEach(u => {
     if (u.hasAttribute('transform')) return;
     const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
     const cx = x + w / 2, by = y + h * .94;
-    u.setAttribute('transform', `translate(${cx} ${by}) scale(.8) translate(${-cx} ${-by})`);
+    u.setAttribute('transform', `translate(${cx} ${by}) scale(.66) translate(${-cx} ${-by})`);
   });
 /* art:js:end */
 /* book:js:begin */
