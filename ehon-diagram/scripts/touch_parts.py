@@ -37,10 +37,10 @@ def stripes():
     return s
 
 def staff(cx, base, shirt, cap=False):
-    """建物の前に立つ小さな人（店員・作業員）。建物は人の約2.5倍の高さ。お店と倉庫も「人がいる場所」に見せる（講評10回目）"""
+    """建物の前に立つ小さな人（店員・作業員）。足元を建物の床の線より下に置き、壁に貼り付けず手前に立たせる（講評12回目）。建物は人の約2.5倍の高さ。お店と倉庫も「人がいる場所」に見せる（講評10回目）"""
     hy = base - 15.6
     # 紙の色の縁取り：建物の線と人の線を離し、人が壁に貼り付いて見えないようにする（講評11回目）
-    s = (p('tk-halo', f'M{cx-5.4},{base+.6} C{cx-5.8},{base-11} {cx-3.4},{base-13.2} {cx},{base-13.2} C{cx+3.4},{base-13.2} {cx+5.8},{base-11} {cx+5.4},{base+.6} Z')
+    s = (p('tk-halo', f'M{cx-5.4},{base-5} C{cx-5.8},{base-11} {cx-3.4},{base-13.2} {cx},{base-13.2} C{cx+3.4},{base-13.2} {cx+5.8},{base-11} {cx+5.4},{base-5} Z')
          + c('tk-halo', cx, hy, 5)
          + f'<rect class="tk-pants" x="{cx-3}" y="{base-5.4}" width="6" height="5.4" rx="1"/>'
          + p(f'tk-staff {shirt}', f'M{cx-4.4},{base-4.6} C{cx-4.6},{base-10.6} {cx-2.6},{base-12.2} {cx},{base-12.2} C{cx+2.6},{base-12.2} {cx+4.6},{base-10.6} {cx+4.4},{base-4.6} Z')
@@ -70,9 +70,9 @@ TK = {
     'people': p('tk-c-mid n-shirt2', 'M37.5,59.6 C38,47.5 56,47.5 56.5,59.6 Z') + face(45, 30, 8.8)
               + p('tk-c n-shirt', 'M8.5,59.6 C9,44 33,44 33.5,59.6 Z') + face(21, 26, 11),
     'shop': r('tk-wall', 13.4, 27.4, 37.2, 29.2) + r('tk-glass', 16, 31, 8, 8, 1) + r('tk-glass', 40, 31, 8, 8, 1)
-            + r('tk-wood', 28.2, 41.2, 7.6, 15.8) + stripes() + staff(43.6, 56.6, 'tk-shirt-green'),
+            + r('tk-wood', 28.2, 41.2, 7.6, 15.8) + stripes() + staff(50, 60.4, 'tk-shirt-green'),
     'warehouse': p('tk-wall2', 'M8,27.4 L32,10.6 L56,27.4 V56.6 H8 Z') + p('tk-c n-roof', 'M7.4,25 L32,8.6 L56.6,25 V29.4 L32,13.2 L7.4,29.4 Z')
-                 + r('tk-metal', 19.2, 37.2, 25.6, 19.6) + c('tk-glass', 32, 22.5, 3.2) + staff(50.4, 56.6, 'tk-shirt-orange', cap=True),
+                 + r('tk-metal', 19.2, 37.2, 25.6, 19.6) + c('tk-glass', 32, 22.5, 3.2) + staff(55, 60.4, 'tk-shirt-orange', cap=True),
     'office': r('tk-wall3', 15.4, 9.4, 33.2, 47.2) + ''.join(r('tk-glass', x, y, 7, 6, 1) for x in (21.5, 35.5) for y in (13, 23, 33))
               + r('tk-c n-door', 28.6, 48.6, 6.8, 8.4),
     'doc': p('tk-paper', 'M15.4,7.4 H39.4 L50.6,18.6 V56.6 H15.4 Z') + p('tk-fold', 'M40,6.6 V18 H51.4 Z') + c('tk-c-soft', 42, 49, 4.5),

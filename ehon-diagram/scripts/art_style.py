@@ -86,6 +86,7 @@ CSS = r"""
   section.page > :is(h2, .caption, .note, ul, ol) { word-break: auto-phrase; }
   @media (max-width: 899px) { section.page > .caption { line-height: 1.75; } }
   .caption { letter-spacing: .015em; font-feature-settings: "palt"; }
+  @media (min-width: 900px) { section.page:not([data-role="表紙"]) > .caption { font-size: 19px; line-height: 1.9; } }
   section.page > .kicker { letter-spacing: .08em; }
   section.page.is-current[data-runhead]::before { font-size: 12px; letter-spacing: .06em; }
   .src { font-size: 12px; font-family: var(--font-book); }
@@ -155,10 +156,11 @@ CSS = r"""
   section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { stroke: var(--ink-line); stroke-width: 2.4; stroke-linejoin: round; filter: url(#hand-rough-thin); }
   section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
   /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
-  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 3.2; filter: url(#hand-rough); }
+  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 3; filter: url(#hand-rough-thin); }
   /* 道：矢印の下に土の色の太い帯を敷き、端を形の足元まで延ばす（矢印が宙に浮かない：講評11回目） */
-  section.page:not([data-illust]) svg.fig .road { fill: none; stroke: #ecdfc6; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
-  section.page:not([data-illust]) svg.fig .road-edge { fill: none; stroke: #d9c7a6; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
+  svg.fig .route { fill: none; stroke: none; }
+  section.page:not([data-illust]) svg.fig .road { fill: none; stroke: #e6d6b4; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
+  section.page:not([data-illust]) svg.fig .road-edge { fill: none; stroke: #c9b48e; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough-thin); pointer-events: none; }
   /* 主役の矢印は人の服の青より一段濃い藍にして、服と矢印を見分ける */
   section.page:not([data-illust]) svg.fig .arrow.hero { stroke: #36507a; }
   marker#ah-hero { --hero: #36507a; }
@@ -213,7 +215,8 @@ JS = r"""
     const g = document.createElementNS(NS, 'g'); g.setAttribute('aria-hidden', 'true'); g.setAttribute('class', 'roads');
     const edges = [], roads = [];
     // 矢印のないページ（登場人物など）も、形の足元どうしを道でつなぎ、1枚の町の絵にする
-    const paths = [...fig.querySelectorAll('.arrow')];
+    // .route は矢印のない道（そのページで動きがなくても、町の道は毎ページ同じに描く）。同じ道筋は1本にまとめる
+    const seen = new Set(), paths = [...fig.querySelectorAll('.arrow, .route')].filter(a => { const d = a.getAttribute('d'); if (seen.has(d)) return false; seen.add(d); return true; });
     if (!paths.length) {
       const feet = [...fig.querySelectorAll(':scope > .node > use[href^="#s-"], :scope > .node > use[href^="#il-"]')].map(u => {
         const g = k => +u.getAttribute(k) || 0; return { x: g('x') + g('width') / 2, y: g('y') + g('height') * .78 }; });
@@ -225,7 +228,7 @@ JS = r"""
       }
     }
     paths.forEach(a => {
-      if (!a.getAttribute('class')) { a.setAttribute('class', 'road-tmp'); fig.appendChild(a); }
+      if (!a.getAttribute('class') || a.classList.contains('route')) { if (a.classList.contains('route')) a.setAttribute('class', 'road-tmp'); a.setAttribute('class', 'road-tmp'); fig.appendChild(a); }
       const L = a.getTotalLength(); if (!L) { a.classList.contains('road-tmp') && a.remove(); return; }
       const p0 = a.getPointAtLength(0), p1 = a.getPointAtLength(Math.min(2, L)), q1 = a.getPointAtLength(L), q0 = a.getPointAtLength(Math.max(0, L - 2));
       const ext = (p, q, k) => { const dx = p.x - q.x, dy = p.y - q.y, n = Math.hypot(dx, dy) || 1; return `${(p.x + dx / n * k).toFixed(1)},${(p.y + dy / n * k).toFixed(1)}`; };
@@ -238,7 +241,7 @@ JS = r"""
     fig.insertBefore(g, after ? after.nextSibling : fig.firstChild);
   });
   // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 2/3 に縮める（建物は人の約1.5倍）
-  document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href^="#il-"]):not(.ghost)').forEach(u => {
+  document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href="#s-phone"], [href^="#il-"]):not(.ghost)').forEach(u => {
     if (u.hasAttribute('transform')) return;
     const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
     const cx = x + w / 2, by = y + h * .94;
