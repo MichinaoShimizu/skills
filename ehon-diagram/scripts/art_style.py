@@ -67,8 +67,9 @@ CSS = r"""
   section.page[data-abstract] svg.fig .node > rect:not(.fill) { fill: var(--ext-bg); }
   section.page[data-abstract] svg.fig .node > rect.hero:not(.fill) { fill: var(--hero-bg); }
   /* 抽象の四角の中の薄い形（use.ghost）：前のページの絵の名残り。塗らず、線だけを淡く */
-  svg.fig use.ghost { fill: none; stroke: var(--line); stroke-width: 1.6; opacity: .6; }
-  svg.fig use.ghost .tk { display: none; }
+  /* 名残りは同じ絵・同じ色のまま少しだけ淡く（細線や別の色にすると別人に見える：講評5回目）。枠は細く、絵より弱く */
+  svg.fig use.ghost { opacity: .8; }
+  section.page[data-abstract] svg.fig .node > rect { stroke-width: 1.6; }
 
   /* 絵本モードのページがある本では、記号の図の線も絵と同じ焦げ茶のインクにし、揺れを少し強める（画風を1つにそろえる） */
   body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ext: #4a3c30; }
@@ -85,6 +86,9 @@ CSS = r"""
 
   /* ---- 本文の文字組み：字間を詰め、補助の文字を読める大きさと濃さにする ---- */
   section.page > h2 { letter-spacing: .01em; }
+  /* 文節で改行する（「この／絵本」のような割れを防ぐ） */
+  section.page > :is(h2, .caption, .note, ul, ol) { word-break: auto-phrase; }
+  @media (max-width: 899px) { section.page > .caption { line-height: 1.75; } }
   .caption { letter-spacing: .015em; }
   section.page > .kicker { letter-spacing: .08em; }
   section.page.is-current[data-runhead]::before { font-size: 12px; letter-spacing: .06em; }
@@ -117,7 +121,7 @@ CSS = r"""
     /* 「いまの場所」の小さな図は、見開きでは本の外に浮いて見えるので出さない（柱とノンブルで足りる） */
     header.book-head .minimap { display: none; }
     /* 文は版の高さの中ほどから始める（上から約30%） */
-    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .2 - 34px); }
+    section.page.is-current:not([data-role="表紙"]) > .kicker { margin-top: calc(var(--page-h) * .3 - 40px); }
     section.page.is-current:not([data-role="表紙"]) > h2 { font-size: 28px; }
     section.page.is-current:not([data-role="表紙"]) > .caption { font-size: 19.5px; line-height: 1.9; }
   }
@@ -133,6 +137,8 @@ CSS = r"""
   section.page[data-role="表紙"] > h2::after { content: ""; display: block; width: 48px; height: 3px; margin: 14px auto 0; border-radius: 2px; background: #e3c98a; }
   section.page[data-role="表紙"] > svg.fig { margin: auto 0; padding: 0; border-radius: 22px; max-height: calc(var(--page-h) * .62); box-shadow: 0 8px 22px rgba(0,0,0,.28); }
   section.page[data-role="表紙"] > .caption { font-size: 17px; letter-spacing: .02em; }
+  /* 奥付の行は紺地で読めるよう、明るく・字間を詰める */
+  section.page[data-role="表紙"] .cover-foot { opacity: 1; color: #e8e2d4; letter-spacing: .03em; font-size: 12.5px; }
   /* 表紙の絵は横幅いっぱいに縮むので、名前を少し大きくして小さな画面でも読めるようにする */
   section.page[data-role="表紙"] svg.fig text.name, section.page[data-role="表紙"] svg.fig text.label { font-size: 14px; }
 """

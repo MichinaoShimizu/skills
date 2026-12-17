@@ -117,14 +117,14 @@ DEFS = """    <filter id="tk-rough" filterUnits="userSpaceOnUse" x="-100" y="-10
 """
 
 JS = r"""
-  // ---- 記号の図の絵本タッチ：形の足元に、役の色の色だまりを置く（絵本モードのページと、表紙の絵には置かない） ----
+  // ---- 記号の図の絵本タッチ：形の足元（人物の絵 il- も含む）に、役の色の色だまりを置く（絵本モードのページと、表紙の絵には置かない） ----
   document.querySelectorAll('section.page:not([data-illust]) svg.fig').forEach(svg => {
     if (svg.querySelector(':scope > .tk-ground, :scope > .tk-spot')) return;
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     g.setAttribute('class', 'tk-ground'); g.setAttribute('aria-hidden', 'true');
     const spot = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     spot.setAttribute('class', 'tk-spot'); spot.setAttribute('aria-hidden', 'true');
-    svg.querySelectorAll('.node > use[href^="#s-"]').forEach(u => {
+    svg.querySelectorAll('.node > use[href^="#s-"], .node > use[href^="#il-"]').forEach(u => {
       const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
       if (!w || !h) return;
       const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');

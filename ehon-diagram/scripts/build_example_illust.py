@@ -110,6 +110,6 @@ out = re.sub(r'<span class="reader">.*?</span>', re.search(r'<span class="reader
 def _hero(m):
     cls, x, y, w = m.group(1), int(m.group(2)), int(m.group(3)), int(m.group(4))
     return f'<use class="{cls} il-hero" href="#il-stand" x="{x}" y="{y}" width="{w}" height="{w}"/>'  # 縦長の絵は席の正方形の中央に収まる（席の大きさは変えない）
-out = re.sub(r'<use class="(hero|ext|good|bad)" href="#s-person" x="(\d+)" y="(\d+)" width="(\d+)" height="\4"/>', _hero, out)
+out = re.sub(r'<use class="(hero|ext|good|bad|ghost hero)" href="#s-person" x="(\d+)" y="(\d+)" width="(\d+)" height="\4"/>', _hero, out)
 open('examples/order-relay-illust.html', 'w').write(out)
 print('ok')
