@@ -156,11 +156,13 @@ CSS = r"""
   section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { stroke: var(--ink-line); stroke-width: 2.4; stroke-linejoin: round; filter: url(#hand-rough-thin); }
   section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
   /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
-  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 3; filter: url(#hand-rough-thin); }
+  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 3.4; filter: url(#hand-rough-thin); }
   /* 道：矢印の下に土の色の太い帯を敷き、端を形の足元まで延ばす（矢印が宙に浮かない：講評11回目） */
   svg.fig .route { fill: none; stroke: none; }
-  section.page:not([data-illust]) svg.fig .road { fill: none; stroke: #e6d6b4; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
-  section.page:not([data-illust]) svg.fig .road-edge { fill: none; stroke: #c9b48e; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough-thin); pointer-events: none; }
+  /* 主役の光：平たい円板ではなく、縁がぼけた光にする（講評14回目） */
+  section.page:not([data-illust]) svg.fig .tk-spot > circle { fill: url(#spot-glow) !important; opacity: 1 !important; filter: none !important; }
+  section.page:not([data-illust]) svg.fig .road { fill: none; stroke: #e6d6b4; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough); pointer-events: none; }
+  section.page:not([data-illust]) svg.fig .road-edge { fill: none; stroke: #c9b48e; stroke-width: 16.6; stroke-linecap: round; stroke-linejoin: round; filter: url(#hand-rough-thin); pointer-events: none; }
   /* 主役の矢印は人の服の青より一段濃い藍にして、服と矢印を見分ける */
   section.page:not([data-illust]) svg.fig .arrow.hero { stroke: #36507a; }
   marker#ah-hero { --hero: #36507a; }
@@ -188,7 +190,7 @@ CSS = r"""
   svg.fig .hand-frame { fill: none; stroke: #3b3127; stroke-width: 2.2; stroke-linejoin: round; filter: url(#hand-rough-thin); pointer-events: none; }
   /* 抽象のページの四角も、同じ手描きの線と同じ紙の色で描く（ここだけ別の画風にしない：講評7回目）。主役は線を太くして示す */
   section.page[data-abstract]:not([data-illust]) svg.fig .node > rect { fill: #f6efe2; stroke: var(--ink-line); stroke-width: 1.8; filter: url(#hand-rough-thin); }
-  section.page[data-abstract]:not([data-illust]) svg.fig .node > rect.hero { fill: #eef1f2; stroke-width: 2.8; }
+  section.page[data-abstract]:not([data-illust]) svg.fig .node > rect.hero { fill: #f6efe2; stroke-width: 3; }
   svg.fig use.ghost { opacity: 1; }
   /* 表紙は題と絵と一言だけにする。想定読者などの制作の情報は本の外の上（ヘッダー）に出す */
   section.page[data-role="表紙"] .cover-foot { display: none; }
@@ -247,7 +249,7 @@ JS = r"""
     if (u.hasAttribute('transform')) return;
     const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
     const cx = x + w / 2, by = y + h * .94;
-    u.setAttribute('transform', `translate(${cx} ${by}) scale(.66) translate(${-cx} ${-by})`);
+    u.setAttribute('transform', `translate(${cx} ${by}) scale(.76) translate(${-cx} ${-by})`);
   });
   // ズームのページ（主役 .em と脇役 .dim があるページ）：主役を一回り大きく、脇役を一回り小さく描く。
   // 席（位置と大きさの属性）は変えず、見た目の大きさだけを変える（同じ席のまま寄って見せる）
@@ -262,7 +264,8 @@ JS = r"""
 """
 
 # 手描きの揺れ（絵本モードの il-rough と同じ値）。図の大きさによらず切れないよう、効く範囲を広く取る
-DEFS = """    <filter id="hand-rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="640"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+DEFS = """    <radialGradient id="spot-glow"><stop offset="0" style="stop-color:#f7dc9a;stop-opacity:.95"/><stop offset=".62" style="stop-color:#f7dc9a;stop-opacity:.7"/><stop offset="1" style="stop-color:#f7dc9a;stop-opacity:0"/></radialGradient>
+    <filter id="hand-rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="640"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="hand-rough-thin" filterUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="640"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="1" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" xChannelSelector="R" yChannelSelector="G"/></filter>
 """
 

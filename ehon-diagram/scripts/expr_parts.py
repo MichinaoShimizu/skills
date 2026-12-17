@@ -9,6 +9,7 @@
   どれも名前の文字か矢印のラベルにしか書かれていなかった。これらを形で言えるようにする。
 """
 import re, sys
+from touch_parts import staff  # 窓口の後ろに立つ人（店員・作業員と同じ描き方）
 
 # ---- 動作の印（24×24）。ノードの右上に小さく重ね、その物が「何をするか」を言う ----
 # 画面のアイコン（細い線の記号）ではなく、絵本の小道具として描く：虫めがね・段ボール・鉛筆など（講評9回目）。
@@ -62,7 +63,8 @@ SYMBOLS = {
     # 窓口：カウンターの台と、上に吊るした札、台の上の呼び鈴
     'counter': '<rect x="6" y="34" width="52" height="24" rx="2"/><rect x="2" y="30" width="60" height="6" rx="2"/>'
                '<rect x="18" y="6" width="28" height="13" rx="2"/><path class="ln" d="M24,6 V1 M40,6 V1 M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/>'
-               '<g class="tk"><rect class="tk-wood" x="7.6" y="37.4" width="48.8" height="19" rx="1"/><rect class="tk-wood-dark" x="3.4" y="31.2" width="57.2" height="3.6" rx="1"/>'
+               # 窓口には司書を立たせる（人のいない台は何の形か読めない：講評11・14回目）。台の後ろに描き、台で足元を隠す
+               '<g class="tk">' + staff(53, 44, 'tk-shirt-green') + '<rect class="tk-wood" x="7.6" y="37.4" width="48.8" height="19" rx="1"/><rect class="tk-wood-dark" x="3.4" y="31.2" width="57.2" height="3.6" rx="1"/>'
                '<rect class="tk-c n-awning" x="19.6" y="7.6" width="24.8" height="9.8" rx="1.4"/><path class="tk-gold" d="M22.6,29.4 A5.4,5.4 0 0 1 33.4,29.4 Z"/></g>'
                '<path class="ln" d="M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/>',
     # 棚：本や品物がしまってある所（書庫・在庫・保管）

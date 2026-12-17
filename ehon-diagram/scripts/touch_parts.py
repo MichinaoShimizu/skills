@@ -45,7 +45,7 @@ def staff(cx, base, shirt, cap=False):
          + f'<rect class="tk-pants" x="{cx-3}" y="{base-5.4}" width="6" height="5.4" rx="1"/>'
          + p(f'tk-staff {shirt}', f'M{cx-4.4},{base-4.6} C{cx-4.6},{base-10.6} {cx-2.6},{base-12.2} {cx},{base-12.2} C{cx+2.6},{base-12.2} {cx+4.6},{base-10.6} {cx+4.4},{base-4.6} Z')
          + c('tk-skin', cx, hy, 3.7))
-    s += (p('tk-cap', f'M{cx-3.9},{hy-.6} C{cx-3.9},{hy-4.8} {cx+3.9},{hy-4.8} {cx+3.9},{hy-.6} Z M{cx+2.6},{hy-1.4} H{cx+6} V{hy-.4} H{cx+2.6} Z') if cap
+    s += (p('tk-cap', f'M{cx-3.9},{hy-.6} C{cx-3.9},{hy-4.8} {cx+3.9},{hy-4.8} {cx+3.9},{hy-.6} Z M{cx+1.8},{hy-1.6} C{cx+4.4},{hy-1.8} {cx+6.6},{hy-1.2} {cx+6.8},{hy-.2} H{cx+1.8} Z') if cap
           else p('tk-hair', f'M{cx-3.8},{hy-.4} C{cx-4},{hy-4.9} {cx+4},{hy-4.9} {cx+3.8},{hy-.4} C{cx+2},{hy-2} {cx-1.4},{hy-2.4} {cx-3.8},{hy-.4} Z'))
     s += c('tk-ink', cx - 1.3, hy + .6, .55) + c('tk-ink', cx + 1.3, hy + .6, .55)
     s += p('tk-line', f'M{cx-4.4},{base-4.6} C{cx-4.6},{base-10.6} {cx-2.6},{base-12.2} {cx},{base-12.2} C{cx+2.6},{base-12.2} {cx+4.6},{base-10.6} {cx+4.4},{base-4.6}')
@@ -118,7 +118,7 @@ CSS = r"""
   /* 色はパステル寄りに：役の色も白を混ぜてやわらかくする（線の色は役の色のまま） */
   .tk-c.n-shirt, .tk-c-mid.n-shirt2, .tk-c.n-awning, .tk-c.n-roof { fill: color-mix(in srgb, var(--c, var(--n)) 72%, #fff); }
   .tk-halo { fill: #fffaf0; }
-  .tk-shirt-green { fill: #9cc8a2; } .tk-shirt-orange { fill: #f0b46a; } .tk-cap { fill: #f1cf6a; }
+  .tk-shirt-green { fill: #9cc8a2; } .tk-shirt-orange { fill: #f0b46a; } .tk-cap { fill: #e39b3a; }
   .tk > .tk-line { fill: none; }
   .tk-paper { fill: #fffaf0; } .tk-pants { fill: #6a6470; } .tk-fold { fill: #efe3cc; } .tk-wall { fill: #f6e7cf; } .tk-wall2 { fill: #ecdfc8; } .tk-wall3 { fill: #e6ebf0; }
   .tk-glass { fill: #cfe3f0; } .tk-sky { fill: #e4eef8; } .tk-screen { fill: #cfe6f5; } .tk-glare { fill: #ffffff; opacity: .7; }
@@ -158,7 +158,7 @@ JS = r"""
       // 主役（.em）の背中に淡い光の円を敷く（色を塗り替えずに強調する）
       if (u.closest('.node')?.classList.contains('em')) {
         const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .56);
+        c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + h / 2); c.setAttribute('r', Math.max(w, h) * .62);
         spot.appendChild(c);
       }
     });
