@@ -15,7 +15,8 @@ def splice(path):
     print('ok', path)
 
 splice('examples/order-relay.html')
+splice('examples/order-relay-split/book.html')
 subprocess.run(['python3', 'scripts/build_example_illust.py'], check=True)
 # 書体を埋め込む（ネットワークか fonttools がなければ埋め込まずに進む）
-for f in ('examples/order-relay.html', 'examples/order-relay-illust.html'):
+for f in ('examples/order-relay.html', 'examples/order-relay-illust.html', 'examples/order-relay-split/book.html'):
     subprocess.run(['python3', 'scripts/embed_fonts.py', f], check=True)

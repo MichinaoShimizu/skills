@@ -148,7 +148,7 @@ def check_contract(text: str, r: Report):
         if not re.match(r"^\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*\d+$", box):
             r.e("ビジュアル文法", f"{bid} の外枠が x,y,w,h の形でない「{box}」")
         elif box.replace(" ", "") in seen_box:
-            r.e("ビジュアル文法", f"{bid} と {seen_box[box.replace(' ', '')]} が同じ席にいる")
+            r.w("ビジュアル文法", f"{bid} と {seen_box[box.replace(' ', '')]} が同じ席にいる（同じページに出さないなら、理由を報告に書く）")
         else:
             seen_box[box.replace(" ", "")] = bid
         if color not in {"hero", "ext", "bad", "good", "supp"}:
@@ -193,6 +193,9 @@ def check_contract(text: str, r: Report):
         for s in p.said:
             if not contains(names, s):
                 r.e(p.key, f"言うこと「{s}」が描くものにない（文にしかない情報。P2）")
+        for s in p.said:
+            if re.search(r"[をにがでら].*[るすくつむう]$", s):
+                r.w(p.key, f"言うこと「{s}」は動作の言葉に見える。キャプションの言い回しを縛るので、名前か、活用で変わらない部分だけにする")
         for s in p.said_prev:
             if not contains(drawn_so_far, s):
                 r.e(p.key, f"前:{s} が前のページの描くものにない")
@@ -260,13 +263,14 @@ def check_html(pages: list[Page], terms: dict, book: str, r: Report):
         fig_text = " ".join(strip(t) for t in re.findall(r"<text\b[^>]*>(.*?)</text>", svg.group(1) if svg else "", re.S))
         h2 = strip(m.group(1)) if (m := re.search(r"<h2[^>]*>(.*?)</h2>", sec, re.S)) else ""
         cap = " ".join(strip(c) for c in re.findall(r"<(?:p|ul)\b[^>]*class=\"caption[^\"]*\"[^>]*>(.*?)</(?:p|ul)>", sec, re.S))
+        notes = " ".join(strip(n) for n in re.findall(r"<p\b[^>]*class=\"note[^\"]*\"[^>]*>(.*?)</p>", sec, re.S))
         words = h2 + " " + cap
         for n in dict.fromkeys(p.drawn):
             if n not in fig_text:
                 r.e(where, f"描くもの「{n}」が図の文字にない（契約どおりに描くか、契約を直す）")
         for s in p.said:
-            if s not in words:
-                r.w(where, f"言うこと「{s}」が見出し・キャプションにない")
+            if s not in words + " " + notes:
+                r.w(where, f"言うこと「{s}」が見出し・キャプション・注にない")
         # 文にしかない情報：語彙のうち、見出し・キャプションに出るのに、このページに描かれていないもの
         allowed = p.drawn + p.chips + p.verbs + p.said_prev
         rest = words

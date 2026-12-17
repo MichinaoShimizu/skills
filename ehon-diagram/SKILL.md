@@ -80,7 +80,7 @@ description: "あらゆる文書を絵本の原理で図解する。段階的詳
 **分業モード**：長い原文（7ページ以上・分冊）、絵本モードを使うとき、試読まで行う成果物、または利用者が求めたときは、
 構成作家・イラストレーター・コピーライターのサブエージェントに分けて作り、自分は編集者として組み上げる。
 流れと役の定義は [roles/README.md](roles/README.md)。絵と文は、構成作家が書く契約（[roles/CONTRACT.md](roles/CONTRACT.md)）の
-「描くもの」「言うこと」だけを使うので、並列に作っても同じことを言う（P2）。契約は `scripts/check_contract.py` で検査する。
+「描くもの」「言うこと」だけを使うので、並列に作っても同じことを言う（P2）。契約は `scripts/check_contract.py` で検査し、絵と文は `scripts/merge_copy.py` で組み上げる。通しの例は [examples/order-relay-split/](examples/order-relay-split/)。
 それ以外は、以下の Step を1人で行う。
 
 ### Step 1 読者と目的を決める
