@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""ehon-diagram 分業モードの契約（storyboard.md）を検査する。
+"""ehon-diagram の契約（storyboard.md）を検査する。
 
 使い方:
   python3 check_contract.py storyboard.md               契約だけを検査する
   python3 check_contract.py storyboard.md --html book.html
                                                          組み上がった絵本が契約どおりかも検査する
 
-書式は roles/CONTRACT.md が正本。終了コード: エラーありが 1、警告だけが 0、実行できないときが 2。
+書式は CONTRACT.md が正本。終了コード: エラーありが 1、警告だけが 0、実行できないときが 2。
 標準ライブラリだけで動く。
 """
 from __future__ import annotations
