@@ -128,7 +128,7 @@ JS = r"""
       const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
       if (!w || !h) return;
       const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-      e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h * .93); e.setAttribute('rx', w * .46); e.setAttribute('ry', h * .09);
+      e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h * .93); e.setAttribute('rx', w * (/#(s-person|il-)/.test(u.getAttribute('href')) ? .3 : .46)); e.setAttribute('ry', h * .09);  // 人の影は体の幅に合わせて小さく
       const role = ['hero', 'good', 'bad', 'supp'].find(k => u.classList.contains(k));
       e.style.setProperty('--c-bg', 'rgba(190, 160, 110, .30)');  // 影は役によらず同じ色（講評：地面の色が部品ごとに違う）
       if (u.closest('.node')?.classList.contains('dim')) e.style.opacity = '.35';

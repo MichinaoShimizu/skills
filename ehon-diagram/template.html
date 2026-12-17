@@ -372,12 +372,7 @@
   /* ---- 主線は1色：記号の形の輪郭は、役によらず焦げ茶のインク（--ink-line）で描く。役の色は服・日よけなどの塗りに出る
      （講評：人物だけ青い主線で、建物は茶。主線の色の決まりが部品ごとに違う） */
   :root { --ink-line: #6b5e53; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink-line: #c9bba8; } }
-  :root[data-theme="dark"] { --ink-line: #c9bba8; }
   section.page:not([data-illust]) svg.fig use[href^="#s-"]:is(.hero, .ext, .good, .bad):not([href^="#s-gate"]) { stroke: var(--ink-line); }
-  body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ink-line: #4a3c30; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ink-line: #c9bba8; } }
-  :root[data-theme="dark"] body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ink-line: #c9bba8; }
 
   /* ---- 線：形の主線は 2、細部（.ln）は 1.3 で、主線と細部に階層をつける ---- */
   .ln { stroke-width: 1.3; }
@@ -391,7 +386,8 @@
   svg.fig .dim { opacity: .36; filter: none; }
   svg.fig .em > :is(rect, circle, ellipse, polygon, path, use) { stroke-width: 2.8; }
   /* 光の円はぼかさず平塗りにする（ぼかしは線画の画風と合わない） */
-  svg.fig .tk-spot circle { fill: var(--spot); opacity: .6; filter: url(#tk-soft); }
+  /* 光の円はぼかさず、輪郭のある淡い色面にする（ぼかしは線画の画風と合わない：講評5回目） */
+  svg.fig .tk-spot circle { fill: var(--spot); opacity: .7; filter: none; }
   .minimap .tk-spot { display: none; }
   /* 「いまの場所」の小さな図は本の外に浮いてしおりとぶつかる（講評4回目）。柱とノンブルで足りるので出さない */
   header.book-head .minimap { display: none; }
@@ -407,9 +403,6 @@
   section.page[data-abstract] svg.fig .node > rect { stroke-width: 1.6; }
 
   /* 絵本モードのページがある本では、記号の図の線も絵と同じ焦げ茶のインクにし、揺れを少し強める（画風を1つにそろえる） */
-  body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ext: #4a3c30; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ext: #c9bba8; } }
-  :root[data-theme="dark"] body:has(section.page[data-illust]) section.page:not([data-illust]) svg.fig { --ext: #c9bba8; }
   /* 本棚の背表紙は、背景に寄せた落ち着いた色にする（虹色は主役より目立つ） */
   section.page[data-illust] svg.fig { --b1: #c9967f; --b2: #d6b77c; --b3: #93a9b8; --b4: #a3b79a; --b5: #b3a3b8; }
 
@@ -476,6 +469,38 @@
   section.page[data-role="表紙"] .cover-foot { opacity: 1; color: #e8e2d4; letter-spacing: .03em; font-size: 12.5px; }
   /* 表紙の絵は横幅いっぱいに縮むので、名前を少し大きくして小さな画面でも読めるようにする */
   section.page[data-role="表紙"] svg.fig text.name, section.page[data-role="表紙"] svg.fig text.label { font-size: 14px; }
+  /* ---- 画風を1つにする（講評6回目の第1の原因）：記号の図も、絵本モードのコマと同じ
+     「クリームの紙・焦げ茶のインク・揺れる手描きの線・手描きの枠」で描く。形と意味（部品・色の役）は変えない。
+     紙はダークテーマでも明るいまま（印刷した絵本の1ページとして出す。絵本モードと同じ） */
+  section.page:not([data-illust]) svg.fig {
+    --bg: #fbf5e8; --fg: #2b2520; --muted: #675d53; --line: #a39684; --paper: #fbf5e8;
+    --hero: #44699c; --ext: #5a4c40; --bad: #ab4a3e; --good: #4a7a58; --supp: #8a6628;
+    --hero-bg: #e3ecf6; --ext-bg: #f1e9dc; --bad-bg: #f7e3df; --good-bg: #e2efe3; --supp-bg: #f6eedc;
+    --spot: #f6dc98; --label: #4f453c; --ink-line: #3b3127; --plate: #fbf5e8;
+    color: var(--fg); overflow: visible;
+  }
+  section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { background: var(--paper); border-radius: 3px; }
+  @media (max-width: 899px) { section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { padding: 10px 7px; } }
+  /* 線：形の主線はインクの焦げ茶で、コマ絵と同じ揺れ（il-rough）。太さは実寸で約3px */
+  section.page:not([data-illust]) svg.fig use[href^="#s-"]:not([href^="#s-gate"]) { stroke: var(--ink-line); stroke-width: 1.75; filter: url(#hand-rough); }
+  section.page:not([data-illust]) svg.fig use[href^="#s-gate"] { filter: url(#hand-rough); }
+  section.page:not([data-illust]) svg.fig .em > use[href^="#s-"] { stroke-width: 2.2; }
+  /* 矢印：コマの流れ（.flow）と同じ揺れる線。役の色は残す */
+  section.page:not([data-illust]) svg.fig .arrow { stroke-width: 2.6; filter: url(#hand-rough); }
+  /* 動作の印（バッジ）：画面のアイコンに見えないよう、インクの手描きの線で、役の色の淡い塗りの丸に描く */
+  section.page:not([data-illust]) svg.fig use.badge { stroke: var(--ink-line); fill: #fffaf0; stroke-width: 2.2; filter: url(#hand-rough); }
+  section.page:not([data-illust]) svg.fig use.badge.hero { fill: var(--hero-bg); }
+  section.page:not([data-illust]) svg.fig use.badge.good { fill: var(--good-bg); }
+  section.page:not([data-illust]) svg.fig use.badge.bad { fill: var(--bad-bg); }
+  section.page:not([data-illust]) svg.fig use.badge.ext { fill: #fffaf0; }
+  /* 運ぶ物の札（矢印の上の小さな丸）も同じインクで */
+  section.page:not([data-illust]) svg.fig .chip :is(circle, rect) { stroke: var(--ink-line); }
+  /* 縮尺：人は建物より小さく描く（席の大きさは変えず、足元をそろえて 8 割に） */
+  /* 矢じり（defs の marker）は図の外にあるので、紙の上の色を marker 自身に持たせる（ダークテーマでも紙は明るい） */
+  marker[id^="ah-"] { --hero: #44699c; --good: #4a7a58; --bad: #ab4a3e; --ext: #5a4c40; --supp: #8a6628; --line: #a39684; }
+  /* 紙のざらつきと手描きの枠（スクリプトが置く .hand-grain・.hand-frame） */
+  svg.fig .hand-grain { filter: url(#il-grain); mix-blend-mode: multiply; pointer-events: none; }
+  svg.fig .hand-frame { fill: none; stroke: #3b3127; stroke-width: 2; filter: url(#hand-rough); pointer-events: none; }
 /* art:css:end */
 </style>
 </head>
@@ -541,6 +566,9 @@
     <filter id="tk-rough" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="1200"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="tk-soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter>
 <!-- touch:defs:end -->
+<!-- art:defs:begin -->
+    <filter id="hand-rough" filterUnits="userSpaceOnUse" x="-80" y="-80" width="640" height="640"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+<!-- art:defs:end -->
 <!-- illust:defs:begin -->
 
     <!-- 絵本モード（data-illust）の部品。scripts/illust_parts.py が作る。ここを手で直さない -->
@@ -724,7 +752,7 @@
       const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
       if (!w || !h) return;
       const e = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
-      e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h * .93); e.setAttribute('rx', w * .46); e.setAttribute('ry', h * .09);
+      e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h * .93); e.setAttribute('rx', w * (/#(s-person|il-)/.test(u.getAttribute('href')) ? .3 : .46)); e.setAttribute('ry', h * .09);  // 人の影は体の幅に合わせて小さく
       const role = ['hero', 'good', 'bad', 'supp'].find(k => u.classList.contains(k));
       e.style.setProperty('--c-bg', 'rgba(190, 160, 110, .30)');  // 影は役によらず同じ色（講評：地面の色が部品ごとに違う）
       if (u.closest('.node')?.classList.contains('dim')) e.style.opacity = '.35';
@@ -740,6 +768,27 @@
     if (g.childNodes.length) svg.insertBefore(g, svg.querySelector(':scope > :not(title, desc, defs)'));
   });
 /* touch:js:end */
+/* art:js:begin */
+
+  // ---- 画風を1つにする：記号の図（絵本モードでないページ）に、コマと同じ紙のざらつきと手描きの枠を置く（表紙は除く） ----
+  document.querySelectorAll('section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig').forEach(fig => {
+    if (fig.querySelector(':scope > .hand-frame')) return;
+    const NS = 'http://www.w3.org/2000/svg', vb = fig.viewBox.baseVal;
+    const mk = (cls, pad, rx) => { const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('class', cls); r.setAttribute('aria-hidden', 'true');
+      r.setAttribute('x', vb.x - pad); r.setAttribute('y', vb.y - pad); r.setAttribute('width', vb.width + pad * 2); r.setAttribute('height', vb.height + pad * 2);
+      if (rx) r.setAttribute('rx', rx); return r; };
+    fig.insertBefore(mk('hand-grain', 6), fig.firstChild);
+    fig.appendChild(mk('hand-frame', 5, 4));
+  });
+  // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 8 割に縮める
+  document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href="#il-stand"]):not(.ghost)').forEach(u => {
+    if (u.hasAttribute('transform')) return;
+    const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
+    const cx = x + w / 2, by = y + h * .94;
+    u.setAttribute('transform', `translate(${cx} ${by}) scale(.8) translate(${-cx} ${-by})`);
+  });
+/* art:js:end */
 /* book:js:begin */
 
   // ---- 絵本の体裁：柱・ノンブル・表紙の奥付・裏表紙・ページめくり ----
