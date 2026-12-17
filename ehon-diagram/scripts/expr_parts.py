@@ -10,23 +10,41 @@
 """
 import re, sys
 
-# ---- 動作のバッジ（24×24）。ノードの右上に小さく重ね、その物が「何をするか」を言う ----
-# 外の丸は use の塗り（背景色）と線（色クラス）で描かれる。中の線は .ln（塗らない）
+# ---- 動作の印（24×24）。ノードの右上に小さく重ね、その物が「何をするか」を言う ----
+# 画面のアイコン（細い線の記号）ではなく、絵本の小道具として描く：虫めがね・段ボール・鉛筆など（講評9回目）。
+# 下の丸（.pr-disc）は use の塗り（役の色の淡い色）で描かれる。小道具はそれぞれ自分の色とインクの線を持つ
+K = 'class="pr-ink"'
 BADGE = {
-    'look':   '<circle class="ln" cx="10.5" cy="10.5" r="4.6"/><path class="ln" d="M13.9,13.9 L17.8,17.8"/>',
-    'pack':   '<path class="ln" d="M6.5,12 H17.5 V18.5 H6.5 Z M12,4.5 V10.5 M9.3,7.8 L12,10.5 L14.7,7.8"/>',
-    'repeat': '<path class="ln" d="M17.2,9.2 A6,6 0 1 0 18,13.6 M17.6,4.8 V9.6 H12.8"/>',
-    'break':  '<path class="ln" d="M12.6,4.5 L10,9.5 L14.2,12 L9.6,15.4 L11.8,19.5 M6.5,9 L8.6,10.4 M17.5,15 L15.4,14"/>',
-    'ok':     '<path class="ln" d="M7,12.4 L10.6,16 L17.2,8.2"/>',
-    'no':     '<path class="ln" d="M8,8 L16,16 M16,8 L8,16"/>',
-    'stop':   '<path class="ln" d="M15.5,5.5 V18.5 M5,12 H12.4 M9.6,9.2 L12.4,12 L9.6,14.8"/>',
-    'up':     '<path class="ln" d="M12,18 V6.5 M7.8,10.7 L12,6.5 L16.2,10.7"/>',
-    'down':   '<path class="ln" d="M12,6 V17.5 M7.8,13.3 L12,17.5 L16.2,13.3"/>',
-    'write':  '<path class="ln" d="M7,17 L7.6,14 L15.4,6.2 L17.8,8.6 L10,16.4 Z M6.5,19 H17.5"/>',
+    # 虫めがね：木の柄、真鍮の枠、水色のレンズに光
+    'look':   '<path class="pr-wood pr-ink" d="M14.2,14.6 L19.6,20 A1.5,1.5 0 0 1 17.5,22.1 L12.1,16.7 Z"/>'
+              '<circle class="pr-brass pr-ink" cx="10" cy="10" r="6.4"/><circle class="pr-lens" cx="10" cy="10" r="4.4"/>'
+              '<path class="pr-shine" d="M7.4,9.4 A3,3 0 0 1 9.6,7.1"/>',
+    # 段ボール：上のふたが開いた箱にテープ
+    'pack':   '<path class="pr-card-dark pr-ink" d="M12,11 L20,7.6 V16.4 L12,20.2 Z"/><path class="pr-card pr-ink" d="M4,7.6 L12,11 V20.2 L4,16.4 Z"/>'
+              '<path class="pr-card-light pr-ink" d="M4,7.6 L12,4.4 L20,7.6 L12,11 Z"/><path class="pr-tape" d="M8,6 L16,9.3"/>',
+    # くり返し：緑の2本の矢印が輪になる
+    'repeat': '<path class="pr-loop" d="M17.4,9 A6.2,6.2 0 0 0 6.2,10.4 M6.6,15 A6.2,6.2 0 0 0 17.8,13.6"/>'
+              '<path class="pr-loop-head pr-ink" d="M18.6,5.8 L18.2,10.4 L13.8,9.4 Z M5.4,18.2 L5.8,13.6 L10.2,14.6 Z"/>',
+    # 壊れる：ひびの入った赤い皿
+    'break':  '<circle class="pr-red pr-ink" cx="12" cy="12" r="7.6"/><path class="pr-crack" d="M12.6,4.6 L10.4,9.4 L13.8,11.8 L10,15.2 L11.6,19.4"/>',
+    # 良い：緑の丸札にチェック
+    'ok':     '<rect class="pr-tag pr-ink" x="5" y="5" width="14" height="14" rx="3"/><path class="pr-check" d="M8,12.2 L11,15.2 L16.4,8.8"/>',
+    # だめ：赤い丸札にばつ
+    'no':     '<rect class="pr-tag pr-ink" x="5" y="5" width="14" height="14" rx="3"/><path class="pr-cross" d="M8.6,8.6 L15.4,15.4 M15.4,8.6 L8.6,15.4"/>',
+    # 止まる：棒に付いた赤い止まれの札
+    'stop':   '<path class="pr-wood pr-ink" d="M11,12 H13 V21.4 H11 Z"/><path class="pr-red pr-ink" d="M9.2,3 H14.8 L18.6,6.8 V12.4 L14.8,16.2 H9.2 L5.4,12.4 V6.8 Z"/>'
+              '<path class="pr-white" d="M8.4,9.6 H15.6"/>',
+    # 上がる・下がる：札に太い矢印
+    'up':     '<rect class="pr-tag pr-ink" x="5" y="5" width="14" height="14" rx="3"/><path class="pr-arrow-good" d="M12,16.4 V8.4 M8.8,11.4 L12,8.2 L15.2,11.4"/>',
+    'down':   '<rect class="pr-tag pr-ink" x="5" y="5" width="14" height="14" rx="3"/><path class="pr-arrow-bad" d="M12,7.6 V15.6 M8.8,12.6 L12,15.8 L15.2,12.6"/>',
+    # 書く：黄色い鉛筆と紙
+    'write':  '<path class="pr-paper pr-ink" d="M4,6.6 H14.6 V20 H4 Z"/><path class="pr-rule" d="M6.4,10.4 H12 M6.4,13.4 H11 M6.4,16.4 H9.6"/>'
+              '<path class="pr-pencil pr-ink" d="M10.6,17.2 L18.6,4.8 L21.4,6.6 L13.4,19 Z"/><path class="pr-eraser pr-ink" d="M18.6,4.8 L19.6,3.2 L22.4,5 L21.4,6.6 Z"/>'
+              '<path class="pr-woodtip pr-ink" d="M10.6,17.2 L13.4,19 L10.2,20.6 Z"/>',
 }
 
 def badge(name, inner):
-    return (f'<symbol id="b-{name}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/>{inner}</symbol>')
+    return (f'<symbol id="b-{name}" viewBox="0 0 24 24"><circle class="pr-disc" cx="12" cy="12" r="11.2"/>{inner}</symbol>')
 
 # ---- 条件の関所（64×64）。矢印の途中に置き、「ここを通れるのは条件を満たすときだけ」を言う ----
 # 開いた関所（s-gate）は条件を満たす道、閉じた関所（s-gate-shut）は満たさない道に置く
@@ -70,6 +88,19 @@ CSS = r"""
   .tk-book1 { fill: #e7a08f; } .tk-book2 { fill: #9fc3dc; } .tk-book3 { fill: #a8d0a0; }
   .minimap use.badge { display: none; }
   .gate-plate { fill: var(--bg); stroke-width: 1.4; }
+
+  /* 小道具の色（symbol の中は素のクラスで書く）。線はインクの焦げ茶、塗りは物の色 */
+  .pr-disc { stroke: none; }
+  .pr-ink { stroke: #3b3127; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+  .pr-wood { fill: #b98455; } .pr-brass { fill: #e2b95a; } .pr-lens { fill: #d6ecf7; stroke: none; } .pr-shine { fill: none; stroke: #fff; stroke-width: 1.2; stroke-linecap: round; }
+  .pr-card { fill: #dcae74; } .pr-card-dark { fill: #c8945c; } .pr-card-light { fill: #eac690; } .pr-tape { fill: none; stroke: #f6e6c4; stroke-width: 2.2; stroke-linecap: round; }
+  .pr-loop { fill: none; stroke: #4a7a58; stroke-width: 2.2; stroke-linecap: round; } .pr-loop-head { fill: #4a7a58; }
+  .pr-red { fill: #d9705f; } .pr-crack { fill: none; stroke: #fff7ec; stroke-width: 1.4; stroke-linejoin: round; } .pr-white { fill: none; stroke: #fff7ec; stroke-width: 2; stroke-linecap: round; }
+  .pr-tag { fill: #fffaf0; } .pr-check { fill: none; stroke: #4a7a58; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .pr-cross { fill: none; stroke: #ab4a3e; stroke-width: 2.4; stroke-linecap: round; }
+  .pr-arrow-good { fill: none; stroke: #4a7a58; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .pr-arrow-bad { fill: none; stroke: #ab4a3e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .pr-paper { fill: #fffaf0; } .pr-rule { fill: none; stroke: #b7a994; stroke-width: 1; stroke-linecap: round; }
+  .pr-pencil { fill: #f2c94c; } .pr-eraser { fill: #ef9a9a; } .pr-woodtip { fill: #f0d6ad; }
 """
 
 def put(s, b, e, content, anchor):

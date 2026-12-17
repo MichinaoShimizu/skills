@@ -514,7 +514,9 @@ function inspectBook() {
     if (p.hasAttribute('data-abstract') || p.hasAttribute('data-switch') || p.hasAttribute('data-concrete')) return;
     p.querySelectorAll('svg.fig .node[data-block]').forEach(n => {
       const u = n.querySelector(':scope > use');
-      const nm = u ? u.getAttribute('href') : (n.querySelector(':scope > *:not(text)')?.tagName || '');
+      // 人物の絵（il- のポーズ）は、仕草が違っても同じ人の形として扱う（同じ人物に場面ごとの仕草を付けてよい）
+      const nm0 = u ? u.getAttribute('href') : (n.querySelector(':scope > *:not(text)')?.tagName || '');
+      const nm = /^#il-(stand|give|carry|hold|reach|read|sit-desk|sit-phone)$/.test(nm0) ? '#il-（人物）' : nm0;
       const prev = shapeName.get(n.dataset.block);
       if (!prev) shapeName.set(n.dataset.block, { nm, page: k + 1 });
       else if (prev.nm !== nm) add('warn', '形＝意味', `${n.dataset.block} の形が ${prev.page} ページ目（${prev.nm}）と違う（${nm}）。同じ言葉は同じ形にする。具体ページなら data-concrete、抽象ページなら data-abstract`, k + 1);

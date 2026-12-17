@@ -143,7 +143,9 @@ CSS = r"""
     --spot: #f6dc98; --label: #4f453c; --ink-line: #3b3127; --plate: #fbf5e8;
     color: var(--fg); overflow: visible;
   }
-  section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { background: var(--paper); border-radius: 3px; }
+  /* 紙の余白を手描きの枠の幅に合わせて細くする（枠の外に紙が太く残ると二重の枠に見える：講評9回目）。
+     紙は図の背景に敷いたまま（文字のコントラストは紙の上で測る） */
+  section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { background: var(--paper); border-radius: 3px; padding: 7px !important; }
   @media (max-width: 899px) { section.page:not([data-illust]):not([data-role="表紙"]) > svg.fig { padding: 10px 7px; } }
   /* 線：形の主線はインクの焦げ茶で、コマ絵と同じ揺れ（il-rough）。太さは実寸で約3px */
   /* 角は丸く結ぶ（揺れで角に白い欠けが出るのを防ぐ：講評8回目） */
@@ -164,10 +166,20 @@ CSS = r"""
   section.page:not([data-illust]) svg.fig use.badge.bad { fill: var(--bad-bg); }
   section.page:not([data-illust]) svg.fig use.badge.ext { fill: #fffaf0; }
   /* 運ぶ物の札（矢印の上の小さな丸）も同じインクで */
-  section.page:not([data-illust]) svg.fig .chip :is(circle, rect) { stroke: var(--ink-line); }
+  /* 運ぶ物の札：丸は役の色の淡い色面、中の物（紙・箱・本）は紙の色で塗ってインクで縁取る（線だけのアイコンに見せない） */
+  section.page:not([data-illust]) svg.fig .chip > circle { stroke: none; }
+  section.page:not([data-illust]) svg.fig .chip > circle.hero { fill: var(--hero-bg); } section.page:not([data-illust]) svg.fig .chip > circle.good { fill: var(--good-bg); }
+  section.page:not([data-illust]) svg.fig .chip > circle.bad { fill: var(--bad-bg); } section.page:not([data-illust]) svg.fig .chip > circle.supp { fill: var(--supp-bg); }
+  section.page:not([data-illust]) svg.fig .chip > .icon { fill: #fffaf0; stroke: var(--ink-line); stroke-width: 1.4; stroke-linejoin: round; filter: url(#hand-rough-thin); }
   /* 縮尺：人は建物より小さく描く（席の大きさは変えず、足元をそろえて 8 割に） */
   /* 矢じり（defs の marker）は図の外にあるので、紙の上の色を marker 自身に持たせる（ダークテーマでも紙は明るい） */
   marker[id^="ah-"] { --hero: #44699c; --good: #4a7a58; --bad: #ab4a3e; --ext: #5a4c40; --supp: #8a6628; --line: #a39684; }
+  /* 右ページの挿し絵（スクリプトが置く svg.cut）。見開きの時だけ、文の下に置く */
+  section.page > svg.cut { display: none; }
+  @media (min-width: 900px) {
+    section.page.is-current > svg.cut { display: block; width: 92px; height: 92px; margin: 26px 0 0 -6px; overflow: visible; }
+    section.page > svg.cut use { fill: #fbf5e8; filter: url(#hand-rough-thin); }
+  }
   /* 紙のざらつきと手描きの枠（スクリプトが置く .hand-grain・.hand-frame） */
   svg.fig .hand-grain { filter: url(#il-grain); mix-blend-mode: multiply; pointer-events: none; }
   svg.fig .hand-frame { fill: none; stroke: #3b3127; stroke-width: 2.2; stroke-linejoin: round; filter: url(#hand-rough-thin); pointer-events: none; }
@@ -189,15 +201,37 @@ JS = r"""
       r.setAttribute('class', cls); r.setAttribute('aria-hidden', 'true');
       r.setAttribute('x', vb.x - pad); r.setAttribute('y', vb.y - pad); r.setAttribute('width', vb.width + pad * 2); r.setAttribute('height', vb.height + pad * 2);
       if (rx) r.setAttribute('rx', rx); return r; };
-    fig.insertBefore(mk('hand-grain', 3), fig.firstChild);  // 紙のざらつきは枠の内側だけ（枠の外にはみ出すと台紙がずれて見える）
+    fig.insertBefore(mk('hand-grain', 3), fig.firstChild);
+    // 紙のざらつきは枠の内側だけ（枠の外にはみ出すと台紙がずれて見える）
     fig.appendChild(mk('hand-frame', 5, 4));
   });
+  // 右ページの挿し絵：そのページの小道具（動作の印）を、文の下に一つだけ大きめに描く（見開きの右が軽すぎるのを補う。見開きの時だけ出す）
+  document.querySelectorAll('section.page:not([data-illust]):not([data-role="表紙"])').forEach(page => {
+    if (page.querySelector(':scope > svg.cut')) return;
+    const b = page.querySelector(':scope > svg.fig use.badge'); if (!b) return;
+    const NS = 'http://www.w3.org/2000/svg', cut = document.createElementNS(NS, 'svg');
+    cut.setAttribute('class', 'cut'); cut.setAttribute('viewBox', '-2 -2 28 28'); cut.setAttribute('aria-hidden', 'true');
+    const u = document.createElementNS(NS, 'use'); u.setAttribute('href', b.getAttribute('href')); u.setAttribute('width', '24'); u.setAttribute('height', '24');
+    u.setAttribute('class', 'cut-prop ' + [...b.classList].filter(c => c !== 'badge').join(' '));
+    cut.appendChild(u);
+    const folio = page.querySelector(':scope > .folio'); page.insertBefore(cut, folio || null);
+  });
   // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 2/3 に縮める（建物は人の約1.5倍）
-  document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href="#il-stand"]):not(.ghost)').forEach(u => {
+  document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href^="#il-"]):not(.ghost)').forEach(u => {
     if (u.hasAttribute('transform')) return;
     const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
     const cx = x + w / 2, by = y + h * .94;
     u.setAttribute('transform', `translate(${cx} ${by}) scale(.66) translate(${-cx} ${-by})`);
+  });
+  // ズームのページ（主役 .em と脇役 .dim があるページ）：主役を一回り大きく、脇役を一回り小さく描く。
+  // 席（位置と大きさの属性）は変えず、見た目の大きさだけを変える（同じ席のまま寄って見せる）
+  document.querySelectorAll('svg.fig:has(.node.em):has(.node.dim)').forEach(fig => {
+    fig.querySelectorAll('.node.em > use:is([href^="#s-"], [href^="#il-"]), .node.dim > use:is([href^="#s-"], [href^="#il-"])').forEach(u => {
+      if (u.dataset.zoomed) return; u.dataset.zoomed = '1';
+      const x = +u.getAttribute('x') || 0, y = +u.getAttribute('y') || 0, w = +u.getAttribute('width') || 0, h = +u.getAttribute('height') || 0;
+      const k = u.closest('.node').classList.contains('em') ? 1.08 : .8, cx = x + w / 2, by = y + h * .94;
+      u.setAttribute('transform', `translate(${cx} ${by}) scale(${k}) translate(${-cx} ${-by}) ` + (u.getAttribute('transform') || ''));
+    });
   });
 """
 
