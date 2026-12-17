@@ -108,6 +108,20 @@
   nav.pager button { font: inherit; font-size: 15px; padding: 8px 16px; min-width: 88px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
   nav.pager button:disabled { opacity: .4; cursor: default; }
   nav.pager .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; }
+/* expr:css:begin */
+
+  /* ===== 絵で言う部品（scripts/expr_parts.py が作る） =====
+     動作のバッジ b-*：ノードの右上に重ねる小さな丸。線の色は色クラスで決まる（既定は線の色）
+     条件の関所 s-gate / s-gate-shut：矢印の途中に置く。開いた関所は「このときだけ通る」、閉じた関所は「通らない」 */
+  svg.fig use.badge { fill: var(--bg); stroke: var(--line); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  svg.fig use.badge:is(.hero, .good, .bad, .ext) { stroke-dasharray: none; }
+  svg.fig use.badge.hero { stroke: var(--hero); } svg.fig use.badge.good { stroke: var(--good); }
+  svg.fig use.badge.bad { stroke: var(--bad); } svg.fig use.badge.ext { stroke: var(--ext); }
+  svg.fig .em > use.badge { stroke-width: 2; }
+  .tk > .tk-stripe { fill: none; stroke: #ee9a90; stroke-width: 3.4; stroke-linecap: butt; }
+  .tk-book1 { fill: #e7a08f; } .tk-book2 { fill: #9fc3dc; } .tk-book3 { fill: #a8d0a0; }
+  .minimap use.badge { display: none; }
+/* expr:css:end */
 /* touch:css:begin */
 
   /* ===== 記号の図の絵本タッチ（scripts/touch_parts.py が作る） =====
@@ -370,6 +384,22 @@
     <marker id="ah-ext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ext)"/></marker>
     <marker id="ah-supp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--supp)"/></marker>
     <marker id="ah-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--good)"/></marker>
+<!-- expr:defs:begin -->
+    <symbol id="b-look" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><circle class="ln" cx="10.5" cy="10.5" r="4.6"/><path class="ln" d="M13.9,13.9 L17.8,17.8"/></symbol>
+    <symbol id="b-pack" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M6.5,12 H17.5 V18.5 H6.5 Z M12,4.5 V10.5 M9.3,7.8 L12,10.5 L14.7,7.8"/></symbol>
+    <symbol id="b-repeat" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M17.2,9.2 A6,6 0 1 0 18,13.6 M17.6,4.8 V9.6 H12.8"/></symbol>
+    <symbol id="b-break" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M12.6,4.5 L10,9.5 L14.2,12 L9.6,15.4 L11.8,19.5 M6.5,9 L8.6,10.4 M17.5,15 L15.4,14"/></symbol>
+    <symbol id="b-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M7,12.4 L10.6,16 L17.2,8.2"/></symbol>
+    <symbol id="b-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M8,8 L16,16 M16,8 L8,16"/></symbol>
+    <symbol id="b-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M15.5,5.5 V18.5 M5,12 H12.4 M9.6,9.2 L12.4,12 L9.6,14.8"/></symbol>
+    <symbol id="b-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M12,18 V6.5 M7.8,10.7 L12,6.5 L16.2,10.7"/></symbol>
+    <symbol id="b-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M12,6 V17.5 M7.8,13.3 L12,17.5 L16.2,13.3"/></symbol>
+    <symbol id="b-write" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.6"/><path class="ln" d="M7,17 L7.6,14 L15.4,6.2 L17.8,8.6 L10,16.4 Z M6.5,19 H17.5"/></symbol>
+    <symbol id="s-gate" viewBox="0 0 64 64"><rect x="6" y="20" width="8" height="38" rx="2"/><rect x="50" y="20" width="8" height="38" rx="2"/><path d="M10,22 L44,4.5 L46.6,9.6 L12.6,27 Z"/><g class="tk"><path class="tk-stripe" d="M20,17 L24.6,14.6 M30,11.9 L34.6,9.5"/></g></symbol>
+    <symbol id="s-gate-shut" viewBox="0 0 64 64"><rect x="6" y="20" width="8" height="38" rx="2"/><rect x="50" y="20" width="8" height="38" rx="2"/><rect x="12" y="27" width="40" height="7" rx="2"/><g class="tk"><path class="tk-stripe" d="M20,30.5 H25 M31,30.5 H36 M42,30.5 H47"/></g></symbol>
+    <symbol id="s-counter" viewBox="0 0 64 64"><rect x="6" y="34" width="52" height="24" rx="2"/><rect x="2" y="30" width="60" height="6" rx="2"/><rect x="18" y="6" width="28" height="13" rx="2"/><path class="ln" d="M24,6 V1 M40,6 V1 M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/><g class="tk"><rect class="tk-wood" x="7.6" y="37.4" width="48.8" height="19" rx="1"/><rect class="tk-wood-dark" x="3.4" y="31.2" width="57.2" height="3.6" rx="1"/><rect class="tk-c n-awning" x="19.6" y="7.6" width="24.8" height="9.8" rx="1.4"/><path class="tk-gold" d="M22.6,29.4 A5.4,5.4 0 0 1 33.4,29.4 Z"/></g><path class="ln" d="M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/></symbol>
+    <symbol id="s-shelf" viewBox="0 0 64 64"><rect x="8" y="5" width="48" height="54" rx="2"/><path class="ln" d="M8,23 H56 M8,41 H56"/><g class="tk"><rect class="tk-wood" x="9.6" y="6.6" width="44.8" height="50.8" rx="1"/><rect class="tk-book1" x="12" y="10" width="5" height="12" rx=".8"/><rect class="tk-book2" x="18" y="12" width="4" height="10" rx=".8"/><rect class="tk-book3" x="23" y="9" width="5" height="13" rx=".8"/><rect class="tk-book1" x="29" y="11" width="4" height="11" rx=".8"/><rect class="tk-book3" x="12" y="28" width="4" height="12" rx=".8"/><rect class="tk-book2" x="17" y="27" width="6" height="13" rx=".8"/><rect class="tk-book1" x="24" y="29" width="4" height="11" rx=".8"/><rect class="tk-book2" x="36" y="28" width="5" height="12" rx=".8"/><rect class="tk-book3" x="42" y="27" width="4" height="13" rx=".8"/><rect class="tk-book2" x="12" y="45" width="6" height="13" rx=".8"/><rect class="tk-book1" x="19" y="46" width="4" height="12" rx=".8"/><rect class="tk-book3" x="30" y="45" width="5" height="13" rx=".8"/><rect class="tk-book1" x="46" y="47" width="5" height="11" rx=".8"/></g><path class="ln" d="M8,23 H56 M8,41 H56"/></symbol>
+<!-- expr:defs:end -->
 <!-- touch:defs:begin -->
     <filter id="tk-rough" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="1200"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="tk-soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="1.6"/></filter>

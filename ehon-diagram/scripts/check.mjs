@@ -383,6 +383,22 @@ function inspectBook() {
     });
   }
 
+  // 前のページと同じ絵になっていないか（文字を消した形・矢印・強調が同じなら、絵だけでは変化が見えない）
+  // 絵だけの試読で「同じページが2枚続く理由が分からない」と読まれた（SKILL.md 7-3）
+  const figSig = p => {
+    const svg = p.querySelector('svg.fig');
+    if (!svg) return '';
+    return [...svg.querySelectorAll('use, path, rect, circle, ellipse, polygon, line, g.node')]
+      .filter(el => !el.closest('.tk-ground'))
+      .map(el => `${el.tagName}|${el.getAttribute('class') || ''}|${el.getAttribute('href') || ''}|${['x', 'y', 'd', 'cx', 'cy', 'width'].map(a => el.getAttribute(a) || '').join(',')}`)
+      .join(';');
+  };
+  pages.forEach((p, k) => {
+    if (k === 0) return;
+    const a = figSig(pages[k - 1]), b = figSig(p);
+    if (a && a === b) add('warn', '前と同じ絵', `p${k} と同じ絵（文字を消すと見分けがつかない）。このページで増える物・寄る所・変わる色を絵に足す`, k + 1);
+  });
+
   // テンプレートの版
   const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
   if (ver < 6) add('warn', 'テンプレート', `テンプレートが古い（ehon-template ${ver || 'なし'}、最新は 6）。template.html から写し直す`);
