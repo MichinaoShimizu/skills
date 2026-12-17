@@ -79,16 +79,14 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
       <text class="flowlabel good" x="180" y="250" text-anchor="middle">本</text>
     </svg>'''
 
-COVER_FIG = '''<svg class="fig" viewBox="0 0 360 240" role="img" aria-label="表紙の絵。町の通りで、倉庫の作業員がお客さんに本の箱を手渡す。後ろでお店の店員が注文書を持って見ている">
-      <svg class="koma" x="6" y="6" width="348" height="228" viewBox="0 0 348 228">
-        <use href="#il-bg-outdoor" x="0" y="0" width="348" height="228"/>
-        <use class="il-green il-bob il-brown" href="#il-read" x="20" y="104" width="56" height="108"/>
-        <use class="il-orange il-cap" href="#il-give" x="106" y="84" width="66" height="127"/>
-        <use class="il-hero" href="#il-hold" x="180" y="84" width="66" height="127"/>
-        <use href="#il-box" x="164" y="143" width="44" height="31"/>
-        <text class="sign" x="48" y="96" text-anchor="middle">お店</text>
-        <text class="sign" x="139" y="76" text-anchor="middle">倉庫</text>
-        <text class="sign" x="213" y="76" text-anchor="middle">お客さん</text>
+COVER_FIG = '''<svg class="fig" viewBox="0 0 360 320" role="img" aria-label="表紙の絵。町の通りで、倉庫の作業員がお客さんに本の箱を手渡す。後ろでお店の店員が注文書を持って見ている">
+      <!-- 表紙は一枚の大きな絵にする。宙に吊った名札は置かない（3人が誰かは題と一言で言う：講評13回目） -->
+      <svg class="koma" x="6" y="6" width="348" height="308" viewBox="0 0 348 308">
+        <use href="#il-bg-outdoor" x="0" y="0" width="348" height="308"/>
+        <use class="il-green il-bob il-brown" href="#il-read" x="14" y="150" width="72" height="139"/>
+        <use class="il-orange il-cap" href="#il-give" x="96" y="118" width="88" height="170"/>
+        <use class="il-hero" href="#il-hold" x="186" y="118" width="88" height="170"/>
+        <use href="#il-box" x="164" y="196" width="58" height="41"/>
       </svg>
     </svg>'''
 

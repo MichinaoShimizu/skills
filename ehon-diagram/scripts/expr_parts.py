@@ -37,6 +37,9 @@ BADGE = {
     # 上がる・下がる：札に太い矢印
     'up':     '<rect class="pr-tag pr-ink" x="5" y="5" width="14" height="14" rx="3"/><path class="pr-arrow-good" d="M12,16.4 V8.4 M8.8,11.4 L12,8.2 L15.2,11.4"/>',
     'down':   '<rect class="pr-tag pr-ink" x="5" y="5" width="14" height="14" rx="3"/><path class="pr-arrow-bad" d="M12,7.6 V15.6 M8.8,12.6 L12,15.8 L15.2,12.6"/>',
+    # スマホ：手に持つ黒い板に水色の画面（人を描き、その手に持たせる：講評13回目）
+    'phone':  '<rect class="pr-phone pr-ink" x="7" y="3" width="10.4" height="18" rx="2.2"/><rect class="pr-lens" x="8.8" y="5.4" width="6.8" height="11.6" rx=".8"/>'
+              '<path class="pr-shine" d="M10,7.4 L12.4,5.8"/>',
     # 書く：黄色い鉛筆と紙
     'write':  '<path class="pr-paper pr-ink" d="M4,6.6 H14.6 V20 H4 Z"/><path class="pr-rule" d="M6.4,10.4 H12 M6.4,13.4 H11 M6.4,16.4 H9.6"/>'
               '<path class="pr-pencil pr-ink" d="M10.6,17.2 L18.6,4.8 L21.4,6.6 L13.4,19 Z"/><path class="pr-eraser pr-ink" d="M18.6,4.8 L19.6,3.2 L22.4,5 L21.4,6.6 Z"/>'
@@ -103,7 +106,7 @@ CSS = r"""
   .pr-cross { fill: none; stroke: #ab4a3e; stroke-width: 2.4; stroke-linecap: round; }
   .pr-arrow-good { fill: none; stroke: #4a7a58; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .pr-arrow-bad { fill: none; stroke: #ab4a3e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .pr-paper { fill: #fffaf0; } .pr-rule { fill: none; stroke: #b7a994; stroke-width: 1; stroke-linecap: round; }
-  .pr-pencil { fill: #f2c94c; } .pr-eraser { fill: #ef9a9a; } .pr-woodtip { fill: #f0d6ad; }
+  .pr-phone { fill: #4a4440; } .pr-pencil { fill: #f2c94c; } .pr-eraser { fill: #ef9a9a; } .pr-woodtip { fill: #f0d6ad; }
 """
 
 def put(s, b, e, content, anchor):

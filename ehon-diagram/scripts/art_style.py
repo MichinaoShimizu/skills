@@ -192,6 +192,8 @@ CSS = r"""
   svg.fig use.ghost { opacity: 1; }
   /* 表紙は題と絵と一言だけにする。想定読者などの制作の情報は本の外の上（ヘッダー）に出す */
   section.page[data-role="表紙"] .cover-foot { display: none; }
+  /* 表紙の絵は紙面の高さの約7割まで使う（絵が小さく紺の地に浮かない：講評13回目） */
+  section.page[data-role="表紙"] > svg.fig { max-height: calc(var(--page-h) * .7); }
   body:has(section.page[data-role="表紙"]) header.book-head .reader { visibility: visible; }
 """
 
