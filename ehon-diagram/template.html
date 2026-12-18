@@ -292,6 +292,13 @@
   .leaf { position: absolute !important; margin: 0 !important; z-index: 5; pointer-events: none; backface-visibility: hidden; will-change: transform; }
   .leaf-shade { position: absolute; inset: 0; background: linear-gradient(to right, rgba(0,0,0,.28), rgba(0,0,0,.08)); opacity: 0; pointer-events: none; border-radius: inherit; will-change: opacity; }
   .leaf-hold { position: absolute !important; margin: 0 !important; z-index: 4; pointer-events: none; }
+  /* めくっている最中はページ番号を隠す（見開きの番号は綴じ目をまたぐので、途中で前後の番号が半分ずつ見える） */
+  #book.turning .folio { visibility: hidden; }
+  /* めくれないとき（最初・最後のページ）は、本が小さく揺れて知らせる */
+  @keyframes ehon-bump { 0%, 100% { translate: 0; } 30% { translate: var(--bump, 8px); } 65% { translate: calc(var(--bump, 8px) * -.4); } }
+  #book.bump { animation: ehon-bump .32s ease-out; }
+  nav.pager .count.flash { animation: ehon-flash .5s ease-out; }
+  @keyframes ehon-flash { 0% { color: var(--bad); } 100% { color: inherit; } }
 
   /* ページ送り：本の下に小さく。左右の端を叩いてもめくれる */
   nav.pager { background: transparent; border-top: 0; bottom: 8px; }
@@ -962,11 +969,12 @@
   const sheets = [...pages, back];
   const ribbon = document.createElement('div'); ribbon.className = 'ribbon'; ribbon.setAttribute('aria-hidden', 'true');
 
-  // 自動で動かすとき（検査）・動きを減らす設定のときは、めくらずに切り替える
-  const still = () => navigator.webdriver || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 動きを減らす設定のときは、めくらずに切り替える。自動操作（navigator.webdriver）でもめくる
+  // （自動操作で動きを確かめられるように。検査は show(k) で開くので、めくりを待たない）。止めたいときは URL に ?still を付ける
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('still');
   const wide = () => matchMedia('(min-width: 900px)').matches;
   let busy = false;
-  // 1回の操作で何枚も進まないように、めくった直後の入力を少しのあいだ受け付けない。
+  // 1回の押下が2つの入力（叩くとクリックなど）になって2枚進まないように、めくり始めから 0.3 秒の入力は重なりとして捨てる。
   // めくる動きを省くとき（動きを減らす設定）は busy が立たないので、これだけが連打を止める
   let quietUntil = 0;
   const QUIET = 300;
@@ -998,18 +1006,21 @@
     : el === back ? (side === 'L' ? place(el, cls) : null)
     : place(el, cls, side === 'L' ? L : R);
 
-  async function turn(from, to, forward) {
+  // id は go が付けるめくりの番号。show で飛ぶと turnId が進み、古いめくりは続きを描かずに終わる
+  async function turn(from, to, forward, id) {
+    const gone = () => id !== turnId;
     if (!wide()) {
       // スマホ幅：1枚の紙を綴じ目（左端）を軸にめくる。紙の大きさはどのページも同じ
       if (forward) {
         const leaf = place(from, 'leaf');
         setCurrent(to);
-        await spin(leaf, 0, -95, 520); leaf.remove();
+        await spin(leaf, 0, -95, from === cover ? 820 : 520); leaf.remove();
+        if (gone()) return;
       } else {
         const hold = place(from, 'leaf-hold');
         setCurrent(to);
         const leaf = place(to, 'leaf');
-        await spin(leaf, -95, 0, 520); leaf.remove(); hold.remove();
+        await spin(leaf, -95, 0, to === cover ? 820 : 520); leaf.remove(); hold.remove();
       }
       return;
     }
@@ -1021,12 +1032,14 @@
     setCurrent(to);
     const after = getComputedStyle(book).transform;
     const ends = from === cover || to === cover || from === back || to === back;
-    const dur = ends ? 380 : 300;
+    // 表紙を開く・閉じるときは、重い表紙がゆっくり開くように長く（片側 0.62 秒）
+    const dur = ends ? 620 : 320;
     if (before !== after) book.animate([{ transform: before }, { transform: after }], { duration: dur * 2, easing: EASE });
     // 持ち上がる紙の下で、まだ見えてはいけない側（閉じた本には紙が無い）を隠す
     const hide = !keep && (to !== cover && to !== back) ? (down === 'L' ? R : L) : null;
     if (hide) to.style.clipPath = hide;
     if (lift) { await spin(lift, 0, forward ? -90 : 90, dur); lift.remove(); }
+    if (gone()) return;
     const land = half(to, down, 'leaf');
     if (hide) to.style.clipPath = '';
     if (land) { await spin(land, forward ? 90 : -90, 0, dur); land.remove(); }
@@ -1051,22 +1064,50 @@
   }
 
   // n は 0 から。pages.length は裏表紙
+  // めくれない（最初・最後のページで、さらに戻る・進む）ことを、本の小さな揺れとページ数の色で知らせる
+  function bump(d) {
+    book.classList.remove('bump'); void book.offsetWidth;
+    book.style.setProperty('--bump', `${d < 0 ? 8 : -8}px`); book.classList.add('bump');
+    count.classList.remove('flash'); void count.offsetWidth; count.classList.add('flash');
+  }
+  book.addEventListener('animationend', e => { if (e.animationName === 'ehon-bump') book.classList.remove('bump'); });
+  // めくりの途中で止まった紙の写しを片づける（show で飛んだとき・アニメーションが失敗したとき）
+  let turnId = 0;
+  function clearLeaves() {
+    book.querySelectorAll(':scope > .leaf, :scope > .leaf-hold').forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.remove(); });
+    sheets.forEach(s => { s.style.clipPath = ''; });
+    book.classList.remove('turning');
+  }
+  // めくっている最中に来た次の操作は捨てずに1つだけ取っておき、めくり終わったらめくる
+  let pending = null;
+  // n は 0 から。pages.length は裏表紙。めくり終わると解決する
   async function go(n, opts = {}) {
     const to = Math.max(0, Math.min(pages.length, n));
-    if (to === i && sheets[i].classList.contains('is-current')) return;
-    if (busy) return;
+    if (to === i && sheets[i].classList.contains('is-current')) { if (n !== to || opts.user) bump(n - i); return; }
+    if (busy) { pending = n; return; }
     const from = sheets[i], forward = to > i;
     i = to;
-    render();
+    prev.disabled = i === 0; next.disabled = i === pages.length;
     quietUntil = performance.now() + QUIET;
-    if (opts.instant || still() || !from.classList.contains('is-current')) { setCurrent(sheets[i]); return; }
-    busy = true;
-    try { await turn(from, sheets[i], forward); } finally { busy = false; quietUntil = performance.now() + QUIET / 2; }
+    if (opts.instant || still() || !from.classList.contains('is-current')) { setCurrent(sheets[i]); render(); return; }
+    busy = true; const id = ++turnId;
+    book.classList.add('turning');
+    try { await turn(from, sheets[i], forward, id); }
+    catch (e) {
+      // めくりが途中で失敗しても、行き先のページは必ず開く
+      if (id === turnId) { console.warn('ehon: めくりを省いて切り替えた', e); clearLeaves(); setCurrent(sheets[i]); }
+    }
+    finally {
+      // めくり終わった直後の入力は捨てない（終わった直後に押した1回が黙って消えると、めくりに失敗したように見える）
+      busy = false;
+      if (id === turnId) { book.classList.remove('turning'); render(); }
+    }
+    if (pending !== null) { const p = pending; pending = null; await go(p); }
   }
-  // 利用者の操作（ボタン・キー・叩く・はらう）からめくるとき。めくった直後の重なった入力は捨てる
-  const step = n => { if (!quiet()) go(n); };
+  // 利用者の操作（ボタン・キー・叩く・はらう）からめくるとき。1回の押下が2つの入力になった重なり（0.3 秒以内）だけ捨てる
+  const step = n => { if (busy && !quiet()) { pending = n; return; } if (!quiet()) go(n, { user: true }); };
   // 検査（check.mjs）は show(k) で各ページを開く。0〜pages.length-1 の範囲で、めくらずに切り替える
-  function show(n) { const to = Math.max(0, Math.min(pages.length - 1, n)); i = to; setCurrent(pages[to]); render(); }
+  function show(n) { const to = Math.max(0, Math.min(pages.length - 1, n)); turnId++; pending = null; busy = false; clearLeaves(); i = to; setCurrent(pages[to]); render(); }
 
   prev.addEventListener('click', () => step(i - 1));
   next.addEventListener('click', () => step(i + 1));
