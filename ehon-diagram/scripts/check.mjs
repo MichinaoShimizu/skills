@@ -37,7 +37,7 @@ const THEMES = ['light', 'dark'];
 function inspectPage({ pageIndex, viewport }) {
   const issues = [];
   const add = (level, rule, msg) => issues.push({ level, rule, msg });
-  const page = document.querySelectorAll('section.page')[pageIndex];
+  const page = document.querySelectorAll('section.page:not(.leaf, .leaf-hold)')[pageIndex];
   const figs = page.querySelectorAll('svg.fig');
   const label = el => {
     const t = (el.textContent || '').trim().replace(/\s+/g, ' ');
@@ -331,7 +331,7 @@ function inspectPage({ pageIndex, viewport }) {
 function inspectBook() {
   const issues = [];
   const add = (level, rule, msg, page = null) => issues.push({ level, rule, msg, page });
-  const pages = [...document.querySelectorAll('section.page')];
+  const pages = [...document.querySelectorAll('section.page:not(.leaf, .leaf-hold)')];
   if (!pages.length) { add('error', '構造', 'section.page がない'); return issues; }
   if (pages.length < 5 || pages.length > 9) add('warn', 'ページ数', `${pages.length} ページ（5〜9 ページが目安。超えるなら分冊）`);
   if (!window.ehon) add('error', '構造', 'window.ehon がない（template.html のスクリプトを残す）');
@@ -570,11 +570,13 @@ try {
         const idx = await page.evaluate(() => window.ehon.index);
         if (idx !== 1 && (await page.evaluate(() => window.ehon.length)) > 1) all.push({ level: 'error', rule: '操作', msg: '→キーで次のページに進まない', where: 'book' });
         await page.keyboard.press('ArrowLeft');
+        // めくりの途中の紙の写し（.leaf）を片づけてから各ページを見る
+        await page.evaluate(() => window.ehon.show(0));
       }
     }
-    const n = await page.evaluate(() => document.querySelectorAll('section.page').length);
+    const n = await page.evaluate(() => document.querySelectorAll('section.page:not(.leaf, .leaf-hold)').length);
     for (let k = 0; k < n; k++) {
-      await page.evaluate(k => window.ehon ? window.ehon.show(k) : document.querySelectorAll('section.page').forEach((p, j) => { p.style.display = j === k ? 'block' : 'none'; }), k);
+      await page.evaluate(k => window.ehon ? window.ehon.show(k) : document.querySelectorAll('section.page:not(.leaf, .leaf-hold)').forEach((p, j) => { p.style.display = j === k ? 'block' : 'none'; }), k);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) all.push({ level: 'error', rule: 'はみ出し', msg: `横スクロールが出る（${overflow}px はみ出す）`, page: k + 1, where });
       const iss = await page.evaluate(inspectPage, { pageIndex: k, viewport: vp.name });
