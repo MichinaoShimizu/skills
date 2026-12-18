@@ -49,13 +49,13 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
         <use href="#il-counter" x="92" y="118" width="76" height="32"/>
         <use class="il-hero il-bob" href="#il-give" x="22" y="54" width="50" height="96"/>
         <use href="#il-doc" x="60" y="105" width="20" height="24"/>
-        <text class="sign" x="104" y="44" text-anchor="middle">カウンター（お店）</text>
+        <text class="sign" x="84" y="44" text-anchor="middle">カウンター（受け付ける人）</text>
         <text class="narr" data-n="1" x="8" y="20">取り寄せ票を出す</text>
       </svg>
       <svg class="koma" x="186" y="6" width="168" height="150" viewBox="0 0 168 150">
         <use href="#il-bg-room" x="0" y="0" width="168" height="150"/>
         <use href="#il-door" x="114" y="54" width="44" height="72"/>
-        <text class="sign" x="128" y="48" text-anchor="middle">書庫（倉庫）</text>
+        <text class="sign" x="100" y="48" text-anchor="middle">書庫（用意する人）</text>
         <use class="il-green il-bob il-brown" href="#il-give" x="44" y="54" width="50" height="96"/>
         <use href="#il-doc" x="82" y="105" width="20" height="24"/>
         <text class="narr" data-n="2" x="8" y="20">カウンターが書庫へ回す</text>
