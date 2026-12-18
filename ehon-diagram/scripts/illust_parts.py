@@ -209,12 +209,12 @@ CSS = r"""
   section.page[data-illust] svg.fig > rect.paper { fill: none; }
   section.page[data-illust] svg.fig .num-dot { fill: var(--hero); }
   section.page[data-illust] svg.fig text.num { fill: var(--paper); font-size: 11px; font-weight: 700; }
-  section.page[data-illust] svg.fig text.narr, section.page[data-illust] svg.fig text.sign { font-size: 11px; }
+  section.page[data-illust] svg.fig text.narr, section.page[data-illust] svg.fig text.sign { font-size: 12px; }
   section.page[data-illust] svg.fig .flow { fill: none; stroke: var(--hero); stroke-width: 2.4; stroke-linecap: round; filter: url(#il-rough); }
   /* 流れの線の下に敷く紙の色の縁取り。コマの枠の上を短く渡るとき、枠と線が混ざらない */
   section.page[data-illust] svg.fig .flow-halo { fill: none; stroke: var(--paper); stroke-width: 7; stroke-linecap: round; }
   section.page[data-illust] svg.fig .flow.good { stroke: var(--good); } section.page[data-illust] svg.fig .flow.bad { stroke: var(--bad); }
-  section.page[data-illust] svg.fig text.flowlabel { fill: var(--hero); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+  section.page[data-illust] svg.fig text.flowlabel { fill: var(--hero); font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
   section.page[data-illust] svg.fig text.flowlabel.good { fill: var(--good); } section.page[data-illust] svg.fig text.flowlabel.bad { fill: var(--bad); }
 """
 

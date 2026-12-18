@@ -53,13 +53,15 @@ def badge(name, inner):
 # ---- 条件の関所（64×64）。矢印の途中に置き、「ここを通れるのは条件を満たすときだけ」を言う ----
 # 開いた関所（s-gate）は条件を満たす道、閉じた関所（s-gate-shut）は満たさない道に置く
 # 関所は丸い札の地（.gate-plate）の上に描く。矢印の上に置いても、線の破片に見えない（講評3回目）
+# 関所は踏切の遮断機として描く：1本の柱、紅白の腕木、柱の上の信号の灯（講評：2本の柱と斜めの棒は「何の絵か読めない」と5回続けて言われた）
+# 開いた関所（s-gate）は腕木が上がり灯が緑、閉じた関所（s-gate-shut）は腕木が下りて灯が赤
 GATE_POSTS = ('<circle class="gate-plate" cx="32" cy="32" r="31"/>'
-              '<rect x="13" y="24" width="7" height="30" rx="2"/><rect x="44" y="24" width="7" height="30" rx="2"/>')
+              '<rect x="10" y="51" width="18" height="6" rx="2"/><rect x="16" y="22" width="6" height="31" rx="2"/>')
 SYMBOLS = {
-    'gate': GATE_POSTS + '<path d="M16.5,26 L44,11.5 L46.4,16 L19,30.5 Z"/>'
-            '<g class="tk"><path class="tk-stripe" d="M25,22.5 L29,20.4 M34,17.8 L38,15.7"/></g>',
-    'gate-shut': GATE_POSTS + '<rect x="16" y="31" width="32" height="6" rx="2"/>'
-                 '<g class="tk"><path class="tk-stripe" d="M22,34 H26 M30,34 H34 M38,34 H42"/></g>',
+    'gate': GATE_POSTS + '<path d="M18.6,25.2 L50,5.8 L53.2,11 L21.8,30.4 Z"/><circle class="lamp-go" cx="19" cy="15.4" r="5.2"/>'
+            '<g class="tk"><path class="tk-stripe" d="M28.1,22.8 L31.5,20.8 M37.4,17.1 L40.8,15.1 M46.7,11.4 L50.1,9.4"/></g>',
+    'gate-shut': GATE_POSTS + '<rect x="18" y="26" width="42" height="6.4" rx="2"/><circle class="lamp-stop" cx="19" cy="15.4" r="5.2"/>'
+                 '<g class="tk"><path class="tk-stripe" d="M27,29.2 H31.6 M37,29.2 H41.6 M47,29.2 H51.6"/></g>',
     # 窓口：カウンターの台と、上に吊るした札、台の上の呼び鈴
     'counter': '<rect x="6" y="34" width="52" height="24" rx="2"/><rect x="2" y="30" width="60" height="6" rx="2"/>'
                '<rect x="18" y="6" width="28" height="13" rx="2"/><path class="ln" d="M24,6 V1 M40,6 V1 M22,30 A6,6 0 0 1 34,30 M28,22.6 V24"/>'
@@ -94,7 +96,8 @@ CSS = r"""
   .minimap use.badge { display: none; }
   .gate-plate { fill: var(--bg); stroke-width: 1.4; }
   /* 関所は踏切のような木の柱と紅白の棒で描く（細い線の記号に見せない） */
-  symbol[id^="s-gate"] > rect:not(.gate-plate) { fill: #c99a66; } symbol#s-gate > path { fill: #fffaf0; } symbol#s-gate-shut > rect[y="31"] { fill: #fffaf0; }
+  symbol[id^="s-gate"] > rect:not(.gate-plate) { fill: #c99a66; } symbol#s-gate > path { fill: #fffaf0; } symbol#s-gate-shut > rect[y="26"] { fill: #fffaf0; }
+  .lamp-go { fill: #6fb27e; } .lamp-stop { fill: #d9705f; }
   .tk > .tk-stripe { stroke: #d9705f; }
 
   /* 小道具の色（symbol の中は素のクラスで書く）。線はインクの焦げ茶、塗りは物の色 */

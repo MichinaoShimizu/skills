@@ -192,6 +192,21 @@ CSS = r"""
   section.page[data-abstract]:not([data-illust]) svg.fig .node > rect { fill: #f6efe2; stroke: var(--ink-line); stroke-width: 1.8; filter: url(#hand-rough-thin); }
   section.page[data-abstract]:not([data-illust]) svg.fig .node > rect.hero { fill: #f6efe2; stroke-width: 3; }
   svg.fig use.ghost { opacity: 1; }
+
+  /* ===== 認知負荷を下げる（講評のあとの改善） ===== */
+  /* 具体のページの名前に、役の名前を小さく添える（田中さん（お客さん））。読み手に名前の置き換えをさせない */
+  section.page svg.fig text.name.role { font-size: 12px; fill: #6f6357; }
+  /* 前のページにもあった矢印・札・印は控えめにし、このページで新しく出たものに目を向けさせる */
+  section.page:not([data-illust]) svg.fig .arrow.seen { filter: url(#hand-rough-thin) saturate(.3) brightness(1.15); }
+  section.page:not([data-illust]) svg.fig :is(.chip, use.badge, use[href^="#s-gate"]).seen { filter: saturate(.3) brightness(1.08); }
+  section.page:not([data-illust]) svg.fig text.label.seen { fill: #6f6357; }
+  /* 柱（本の題名）は毎ページには出さない（題名は表紙にある。毎ページの小さな灰色の字は雑音になる） */
+  section.page.is-current[data-runhead]::before { content: none !important; }
+  /* 原文の場所は「原文」の一語にたたみ、押すと開く */
+  details.src { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+  details.src > summary { cursor: pointer; list-style: none; display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11.5px; }
+  details.src > summary::-webkit-details-marker { display: none; }
+  details.src[open] > summary { margin-right: 6px; }
   /* 表紙は題と絵と一言だけにする。想定読者などの制作の情報は本の外の上（ヘッダー）に出す */
   section.page[data-role="表紙"] .cover-foot { display: none; }
   /* 表紙の絵は紙面の高さの約7割まで使う（絵が小さく紺の地に浮かない：講評13回目） */
@@ -243,6 +258,29 @@ JS = r"""
     if (!roads.length) return;
     [...edges, ...roads].forEach(r => g.appendChild(r));
     fig.insertBefore(g, after ? after.nextSibling : fig.firstChild);
+  });
+
+  // ---- 新しく出たものを目立たせる：前のページにもあった矢印・札・印・ラベルに .seen を付ける ----
+  {
+    const pgs = [...document.querySelectorAll('section.page')];
+    const sig = el => el.matches('.arrow') ? 'a' + el.getAttribute('d')
+      : el.matches('.chip') ? 'c' + el.innerHTML
+      : el.matches('use') ? 'u' + el.getAttribute('href') + el.getAttribute('x') + el.getAttribute('y')
+      : 't' + el.textContent + el.getAttribute('x') + el.getAttribute('y');
+    const items = fig => fig ? [...fig.querySelectorAll('.arrow, .chip, use.badge, use[href^="#s-gate"], text.label')] : [];
+    for (let k = 1; k < pgs.length; k++) {
+      const pg = pgs[k]; if (pg.hasAttribute('data-illust')) continue;
+      const fig = pg.querySelector(':scope > svg.fig'), prev = new Set(items(pgs[k - 1].querySelector(':scope > svg.fig')).map(sig));
+      const now = items(fig); if (!now.length) continue;
+      const seen = now.filter(el => prev.has(sig(el)));
+      if (seen.length && seen.length < now.length) seen.forEach(el => el.classList.add('seen'));
+    }
+  }
+  // ---- 原文の場所は「原文」の一語にたたむ ----
+  document.querySelectorAll('section.page > p.src').forEach(p => {
+    const d = document.createElement('details'); d.className = 'src';
+    const sm = document.createElement('summary'); sm.textContent = '原文';
+    d.append(sm, document.createTextNode(p.textContent.replace(/^原文:\s*/, ''))); p.replaceWith(d);
   });
   // 縮尺：人は建物より小さく描く。席の大きさ（x・y・幅・高さ）は変えず、足元を基準に 2/3 に縮める（建物は人の約1.5倍）
   document.querySelectorAll('svg.fig .node > use:is([href="#s-person"], [href="#s-phone"], [href^="#il-"]):not(.ghost)').forEach(u => {

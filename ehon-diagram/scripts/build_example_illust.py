@@ -17,14 +17,14 @@ P3 = '''<section class="page" data-role="はじまりの場面" data-concrete da
         <use href="#il-bg-room" x="0" y="0" width="348" height="150"/>
         <use href="#il-sofa" x="30" y="76" width="160" height="70"/>
         <use class="il-hero" href="#il-sit-phone" x="92" y="46" width="50" height="96"/>
-        <text class="narr" data-n="1" x="10" y="21">田中さんがスマホで本を1冊頼む</text>
+        <text class="narr" data-n="1" x="10" y="21">お客さんの田中さんが本を1冊頼む</text>
       </svg>
       <svg class="koma" x="6" y="168" width="168" height="158" viewBox="0 0 168 158">
         <use href="#il-bg-shelves" x="0" y="0" width="168" height="158"/>
         <use class="il-green il-bob il-brown" href="#il-read" x="58" y="58" width="50" height="96"/>
         <use href="#il-counter" x="0" y="130" width="168" height="28"/>
-        <text class="sign" x="84" y="44" text-anchor="middle">あおば書店</text>
-        <text class="narr" data-n="2" x="8" y="20">あおば書店が注文を受ける</text>
+        <text class="sign" x="84" y="44" text-anchor="middle">あおば書店（お店）</text>
+        <text class="narr" data-n="2" x="8" y="20">書店が注文を受ける</text>
       </svg>
       <svg class="koma" x="186" y="168" width="168" height="158" viewBox="0 0 168 158">
         <use href="#il-bg-warehouse" x="0" y="0" width="168" height="158"/>
@@ -32,7 +32,7 @@ P3 = '''<section class="page" data-role="はじまりの場面" data-concrete da
         <use href="#il-box" x="112" y="82" width="34" height="24"/>
         <use class="il-orange il-cap" href="#il-give" x="34" y="58" width="50" height="96"/>
         <use href="#il-book" x="74" y="111" width="16" height="20"/>
-        <text class="sign" x="84" y="44" text-anchor="middle">川口倉庫</text>
+        <text class="sign" x="84" y="44" text-anchor="middle">川口倉庫（倉庫）</text>
         <text class="narr" data-n="3" x="8" y="20">川口倉庫に注文が渡る</text>
       </svg>
       <path class="flow-halo" d="M150,140 L150,170"/><path class="flow" d="M150,140 L150,168" marker-end="url(#ah-flow)"/>
@@ -49,12 +49,13 @@ P8_FIG = '''<svg class="fig" viewBox="0 0 360 332" role="img" aria-label="4コ�
         <use href="#il-counter" x="92" y="118" width="76" height="32"/>
         <use class="il-hero il-bob" href="#il-give" x="22" y="54" width="50" height="96"/>
         <use href="#il-doc" x="60" y="105" width="20" height="24"/>
-        <text class="narr" data-n="1" x="8" y="20">利用者が取り寄せ票を出す</text>
+        <text class="sign" x="104" y="44" text-anchor="middle">カウンター（お店）</text>
+        <text class="narr" data-n="1" x="8" y="20">取り寄せ票を出す</text>
       </svg>
       <svg class="koma" x="186" y="6" width="168" height="150" viewBox="0 0 168 150">
         <use href="#il-bg-room" x="0" y="0" width="168" height="150"/>
         <use href="#il-door" x="114" y="54" width="44" height="72"/>
-        <text class="sign" x="136" y="48" text-anchor="middle">書庫</text>
+        <text class="sign" x="128" y="48" text-anchor="middle">書庫（倉庫）</text>
         <use class="il-green il-bob il-brown" href="#il-give" x="44" y="54" width="50" height="96"/>
         <use href="#il-doc" x="82" y="105" width="20" height="24"/>
         <text class="narr" data-n="2" x="8" y="20">カウンターが書庫へ回す</text>
