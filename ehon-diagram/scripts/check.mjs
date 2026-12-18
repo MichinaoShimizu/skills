@@ -178,6 +178,13 @@ function inspectPage({ pageIndex, viewport }) {
     chips.slice(k + 1).forEach(d => { if (hit(cr, shrink(d.getBoundingClientRect(), 0.5))) add('error', '重なり', 'アイコンチップどうしが重なる'); });
   });
 
+  // 絵で言う部品（動作のバッジ・関所）と文字。バッジは丸の内側だけを見る
+  [...fig.querySelectorAll('use.badge, use[href^="#s-gate"]')].filter(visible).forEach(b => {
+    const br = shrink(b.getBoundingClientRect(), b.classList.contains('badge') ? 1.5 : 0.5);
+    const what = b.classList.contains('badge') ? '動作のバッジ' : '関所';
+    texts.forEach(t => { if (hit(br, tight(t))) add('error', '重なり', `文字 ${label(t)} と${what}（${b.getAttribute('href').slice(1)}）が重なる`); });
+  });
+
   // 矢印を折れ線に標本化して、文字・ノードとの交差を調べる
   const sample = a => {
     const len = a.getTotalLength(); const m = a.getScreenCTM(); const pts = [];
@@ -256,11 +263,13 @@ function inspectPage({ pageIndex, viewport }) {
   // コントラスト（薄めた要素は対象外）
   // 絵本モード（data-illust）の図は紙の色の上に描く。札の文字は紙と、コマ番号は番号の丸と比べる
   const illust = page.hasAttribute('data-illust');
-  const paperEl = illust && fig.querySelector('.paper');
+  const paperEl = illust && (fig.querySelector('svg.koma > .paper') || fig.querySelector('.paper'));
   const paperBg = paperEl ? toRGB(getComputedStyle(paperEl).fill) : null;
   texts.filter(t => !isDim(t)).forEach(t => {
     const fg = toRGB(getComputedStyle(t).fill);
     let bg = paperBg || pageBg;
+    // 札（.plate）の上の字は札の色と比べる（看板は濃い木の板に紙の色の字）
+    if (illust && t.previousElementSibling?.classList.contains('plate')) { const f = toRGB(getComputedStyle(t.previousElementSibling).fill); if (f && f.a > 0.5) bg = f; }
     if (illust && t.classList.contains('num')) { const dot = t.previousElementSibling; const f = dot && toRGB(getComputedStyle(dot).fill); if (f) bg = f; }
     const n = t.closest('.node'); const s = n && nodeShape.get(n);
     if (s && !t.classList.contains('name')) { const f = toRGB(getComputedStyle(s).fill); if (f && f.a > 0.5) bg = f; }
@@ -299,7 +308,8 @@ function inspectPage({ pageIndex, viewport }) {
 
   // 薄めた要素と強調した要素の差
   const dims = [...fig.querySelectorAll('.dim')];
-  dims.forEach(d => { if (parseFloat(getComputedStyle(d).opacity) > 0.5) add('warn', '薄める', `.dim の不透明度が ${getComputedStyle(d).opacity}（0.5 以下にして差をつける）`); });
+  // 薄めるのは、半透明（不透明度 0.5 以下）か、色を抜く（filter の grayscale）のどちらか
+  dims.forEach(d => { const cs = getComputedStyle(d); if (parseFloat(cs.opacity) > 0.5 && !/grayscale|saturate/.test(cs.filter)) add('warn', '薄める', `.dim の不透明度が ${cs.opacity}（0.5 以下にするか、色を抜いて差をつける）`); });
 
   // 色の数（主人公・外部・問題・解決の4色＋補足）
   const palette = new Set();
@@ -382,6 +392,22 @@ function inspectBook() {
       if (ems.length && !ems.includes(p.dataset.map)) add('warn', 'ミニマップ', `data-map="${p.dataset.map}" と図の強調（${ems.join(',')}）が違う`, k + 1);
     });
   }
+
+  // 前のページと同じ絵になっていないか（文字を消した形・矢印・強調が同じなら、絵だけでは変化が見えない）
+  // 絵だけの試読で「同じページが2枚続く理由が分からない」と読まれた（SKILL.md 7-3）
+  const figSig = p => {
+    const svg = p.querySelector('svg.fig');
+    if (!svg) return '';
+    return [...svg.querySelectorAll('use, path, rect, circle, ellipse, polygon, line, g.node')]
+      .filter(el => !el.closest('.tk-ground'))
+      .map(el => `${el.tagName}|${el.getAttribute('class') || ''}|${el.getAttribute('href') || ''}|${['x', 'y', 'd', 'cx', 'cy', 'width'].map(a => el.getAttribute(a) || '').join(',')}`)
+      .join(';');
+  };
+  pages.forEach((p, k) => {
+    if (k === 0) return;
+    const a = figSig(pages[k - 1]), b = figSig(p);
+    if (a && a === b) add('warn', '前と同じ絵', `p${k} と同じ絵（文字を消すと見分けがつかない）。このページで増える物・寄る所・変わる色を絵に足す`, k + 1);
+  });
 
   // テンプレートの版
   const ver = Number(document.querySelector('meta[name="ehon-template"]')?.content || 0);
@@ -490,7 +516,9 @@ function inspectBook() {
     if (p.hasAttribute('data-abstract') || p.hasAttribute('data-switch') || p.hasAttribute('data-concrete')) return;
     p.querySelectorAll('svg.fig .node[data-block]').forEach(n => {
       const u = n.querySelector(':scope > use');
-      const nm = u ? u.getAttribute('href') : (n.querySelector(':scope > *:not(text)')?.tagName || '');
+      // 人物の絵（il- のポーズ）は、仕草が違っても同じ人の形として扱う（同じ人物に場面ごとの仕草を付けてよい）
+      const nm0 = u ? u.getAttribute('href') : (n.querySelector(':scope > *:not(text)')?.tagName || '');
+      const nm = /^#il-(stand|give|carry|hold|reach|read|sit-desk|sit-phone)$/.test(nm0) ? '#il-（人物）' : nm0;
       const prev = shapeName.get(n.dataset.block);
       if (!prev) shapeName.set(n.dataset.block, { nm, page: k + 1 });
       else if (prev.nm !== nm) add('warn', '形＝意味', `${n.dataset.block} の形が ${prev.page} ページ目（${prev.nm}）と違う（${nm}）。同じ言葉は同じ形にする。具体ページなら data-concrete、抽象ページなら data-abstract`, k + 1);

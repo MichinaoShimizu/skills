@@ -180,7 +180,10 @@ CSS = r"""
   svg.fig use.item-good { --item: var(--good); } svg.fig use.item-bad { --item: var(--bad); }
   /* 部品（symbol）の中の要素は use の影の木の中にあるので、祖先を付けたセレクタは当たらない。クラスだけで書く。
      色の値（--skin など）は use から受け継ぐ。use 自身の塗りは記号図の既定（背景色）を受け継がせない */
-  section.page[data-illust] svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 人物の絵は記号の図のページに置いても、記号の塗り（use.hero など）を受けない */
+  section.page svg.fig use[href^="#il-"] { fill: none; stroke: none; }
+  /* 記号の図のページに置いた人物も、絵本のページと同じ肌・髪・線の色で描く（同じ人が別の絵柄にならない） */
+  section.page:not([data-illust]) svg.fig use[href^="#il-"] { --ink: #3b3127; --skin: #f3cba8; --cheek: #f19c8c; --hair: #3d2b20; --pants: #5b5f6b; --shoe: #4a3a2e; --paper: #fbf5e8; }
   /* 記号の部品（s-agent・s-doc など）もコマの中に置ける。紙の上で白く塗り、色クラスの線で描く（AI やプログラムは人の絵にしない） */
   section.page[data-illust] svg.fig use[href^="#s-"] { fill: var(--screen); stroke: var(--ext); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   section.page[data-illust] svg.fig use[href^="#s-"].hero { stroke: var(--hero); } section.page[data-illust] svg.fig use[href^="#s-"].good { stroke: var(--good); }
@@ -197,13 +200,21 @@ CSS = r"""
   .k-b1{fill:var(--b1)} .k-b2{fill:var(--b2)} .k-b3{fill:var(--b3)} .k-b4{fill:var(--b4)} .k-b5{fill:var(--b5)}
   /* 語りの札（text.narr）・看板（text.sign）・流れのラベル（text.flowlabel）。札と番号はスクリプトが付ける */
   section.page[data-illust] svg.fig text { fill: var(--ink); }
-  section.page[data-illust] svg.fig .plate { fill: var(--paper); stroke: var(--ink); stroke-width: 1; }
+  section.page[data-illust] svg.fig .plate { fill: var(--paper); stroke: none; }
+  /* 看板（text.sign）は絵の中の木の札として描く：濃い木の板に紙の色の字、上に吊るす紐（枠付きの白いタグは画面の部品に見える：講評11回目） */
+  section.page[data-illust] svg.fig .plate.sign-plate { fill: #8a5a34; stroke: #3b2a1c; stroke-width: 1.2; filter: url(#il-rough); }
+  section.page[data-illust] svg.fig .sign-string { fill: none; stroke: #3b2a1c; stroke-width: 1; }
+  section.page[data-illust] svg.fig text.sign { fill: #fffaf0; font-weight: 700; }
+  /* 図全体の下地は敷かない（コマの外に紙の色がはみ出して見える）。紙はコマごとに敷く */
+  section.page[data-illust] svg.fig > rect.paper { fill: none; }
   section.page[data-illust] svg.fig .num-dot { fill: var(--hero); }
   section.page[data-illust] svg.fig text.num { fill: var(--paper); font-size: 11px; font-weight: 700; }
-  section.page[data-illust] svg.fig text.narr, section.page[data-illust] svg.fig text.sign { font-size: 11px; }
+  section.page[data-illust] svg.fig text.narr, section.page[data-illust] svg.fig text.sign { font-size: 12px; }
   section.page[data-illust] svg.fig .flow { fill: none; stroke: var(--hero); stroke-width: 2.4; stroke-linecap: round; filter: url(#il-rough); }
+  /* 流れの線の下に敷く紙の色の縁取り。コマの枠の上を短く渡るとき、枠と線が混ざらない */
+  section.page[data-illust] svg.fig .flow-halo { fill: none; stroke: var(--paper); stroke-width: 7; stroke-linecap: round; }
   section.page[data-illust] svg.fig .flow.good { stroke: var(--good); } section.page[data-illust] svg.fig .flow.bad { stroke: var(--bad); }
-  section.page[data-illust] svg.fig text.flowlabel { fill: var(--hero); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+  section.page[data-illust] svg.fig text.flowlabel { fill: var(--hero); font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
   section.page[data-illust] svg.fig text.flowlabel.good { fill: var(--good); } section.page[data-illust] svg.fig text.flowlabel.bad { fill: var(--bad); }
 """
 
@@ -243,6 +254,9 @@ JS = r"""
       if (narr) t.setAttribute('x', +t.getAttribute('x') + padL - 4);
       const bb = t.getBBox();
       const plate = mk('rect', { class: 'plate', x: bb.x - padL + (narr ? 0 : 0), y: bb.y - 3, width: bb.width + padL + 5, height: bb.height + 6, rx: 3 });
+      if (!narr) { plate.classList.add('sign-plate');
+        const sy = bb.y - 3, x1 = bb.x + 4, x2 = bb.x + bb.width - 4;
+        t.before(mk('path', { class: 'sign-string', d: `M${x1},${sy} L${(x1 + x2) / 2},${sy - 7} L${x2},${sy}` })); }
       t.before(plate);
       if (narr) {
         const cx = bb.x - padL + 10, cy = bb.y + bb.height / 2;

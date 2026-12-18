@@ -162,7 +162,7 @@ def check_contract(text: str, r: Report):
     # ページ
     if not pages:
         r.e("ページ", "ページがない（### p1 … の形）")
-        return pages, terms
+        return pages, terms, []
     if not 5 <= len(pages) <= 9:
         r.w("ページ", f"ページ数が {len(pages)}（目安は5〜9。超えるなら分冊にする）")
     for i, p in enumerate(pages, 1):
@@ -214,6 +214,15 @@ def check_contract(text: str, r: Report):
             for alt, formal in forbidden.items():
                 if alt and alt in f.get(k, ""):
                     r.e(p.key, f"{k}に使わない言い換え「{alt}」がある（「{formal}」に揃える）")
+        # 絵で言う部品（動作のバッジ b-*・関所 s-gate など）
+        parts = items(f.get("部品", ""))
+        for x in parts:
+            if not re.match(r"^(b|s|il)-[a-z][a-z-]*$", x):
+                r.e(p.key, f"部品「{x}」が部品の id でない（b-look・s-gate のように書く）")
+        cond = f.get("条件", "")
+        gated = re.search(r"(とき|場合)(だけ|に限)|に限り|に限って|ときのみ|場合のみ", cond)
+        if gated and "→" in f.get("描くもの", "") and not any(x.startswith("s-gate") for x in parts) and "関所" not in f.get("備考", ""):
+            r.w(p.key, f"条件「{gated.group(0)}」を絵で言っていない（矢印に関所 s-gate を置き、部品に書く。矢印のラベルだけだと、知らせと読まれる。流れの条件でないなら、備考に「関所を使わない」理由を書く）")
         # 絵本モード
         if "data-illust" in f.get("属性", "") and f.get("コマ", "") in NONE:
             r.e(p.key, "絵本モードのページにコマの出来事がない")
@@ -235,7 +244,7 @@ def check_contract(text: str, r: Report):
             r.e(page.key, f"原文の条件「{sentence}」を載せるはずなのに、条件が「なし」")
     if not omitted:
         r.w("省くもの", "省くものがない（なければ「- なし」と書く）")
-    return pages, terms
+    return pages, terms, blocks
 
 
 # ---- 組み上がった絵本との突き合わせ ----
@@ -244,7 +253,7 @@ def strip(s: str) -> str:
     return htmllib.unescape(re.sub(r"<[^>]+>", "", s))
 
 
-def check_html(pages: list[Page], terms: dict, book: str, r: Report):
+def check_html(pages: list[Page], terms: dict, book: str, r: Report, blocks: list | None = None):
     book = re.sub(r"<!--.*?-->", "", book, flags=re.S)
     sections = re.findall(r"<section\b[^>]*class=\"page\"[^>]*>.*?</section>", book, re.S)
     if len(sections) != len(pages):
@@ -256,6 +265,14 @@ def check_html(pages: list[Page], terms: dict, book: str, r: Report):
         for formal in terms:
             if formal not in meta.group(1):
                 r.e("絵本", f"ehon-terms に用語表の「{formal}」がない")
+    # ブロックの色は全ページで変えない（強調は色の塗り替えでなく、.em の光の円で。講評：主役の色が毎ページ入れ替わる）
+    colors = {row[0]: row[4] for row in (blocks or []) if len(row) >= 6}
+    for k, sec in enumerate(sections, 1):
+        for bid, cls in re.findall(r'<g\b[^>]*data-block="([^"]+)"[^>]*>\s*<use class="([^"]*)" href="#s-', sec):
+            want = colors.get(bid)
+            role = next((c for c in cls.split() if c in {"hero", "ext", "bad", "good", "supp"}), "ext")
+            if want and role != want and not re.search(r'data-(abstract|switch)', sec[:300]):
+                r.e(f"p{k}（絵本）", f"ブロック {bid} の色が {role}（契約は {want}）。強調は .em で行い、色を塗り替えない")
     vocab = sorted({n for p in pages for n in p.drawn + p.chips} | set(terms), key=len, reverse=True)
     for p, sec in zip(pages, sections):
         where = f"{p.key}（絵本）"
@@ -268,6 +285,9 @@ def check_html(pages: list[Page], terms: dict, book: str, r: Report):
         for n in dict.fromkeys(p.drawn):
             if n not in fig_text:
                 r.e(where, f"描くもの「{n}」が図の文字にない（契約どおりに描くか、契約を直す）")
+        for x in items(p.fields.get("部品", "")):
+            if f'href="#{x}"' not in (svg.group(1) if svg else ""):
+                r.e(where, f"部品「{x}」が図にない（契約どおりに描くか、契約を直す）")
         for s in p.said:
             if s not in words + " " + notes:
                 r.w(where, f"言うこと「{s}」が見出し・キャプション・注にない")
@@ -298,9 +318,9 @@ def main():
         print(f"読めません: {ex}", file=sys.stderr)
         sys.exit(2)
     r = Report()
-    pages, terms = check_contract(text, r)
+    pages, terms, blocks = check_contract(text, r)
     if book is not None:
-        check_html(pages, terms, book, r)
+        check_html(pages, terms, book, r, blocks)
     for line in r.errors + r.warns:
         print(line)
     print(f"エラー {len(r.errors)} 件・警告 {len(r.warns)} 件（{len(pages)}ページ）")
