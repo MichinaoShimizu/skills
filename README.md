@@ -24,7 +24,7 @@ cp -R <skills>/decision-log <skills>/change-history .kiro/skills/
 cp <skills>/decision-log/agents/kiro/* <skills>/change-history/agents/kiro/* .kiro/agents/
 ```
 
-この2つは [decision-continuity](https://github.com/MichinaoShimizu/decision-continuity) の v0.14.0（`fb4b40f`）から取り込んだ。変えたら `python3 -m unittest discover -s tests` で確かめる。
+この2つは [decision-continuity](https://github.com/MichinaoShimizu/decision-continuity) の v0.14.0（`fb4b40f`）から取り込んだもので、正本はこのリポジトリ。直すときはここを直す。変えたら `python3 -m unittest discover -s tests` で確かめる。
 
 ## 外部パッケージ
 
