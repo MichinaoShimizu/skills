@@ -22,7 +22,7 @@ class ReaderAgentTests(unittest.TestCase):
                     "gh api repos/o/r/pulls/45/comments --paginate", "gh api repos/o/r/issues/42/comments --paginate",
                     "git show --stat abc1234", "git show --diff-merges=first-parent abc1234 -- src/payment/http/client.py",
                     "git show --shortstat abc1234", "git show --dirstat=files abc1234",
-                    "git show --stat=200 --stat-count=50 abc1234 -- src/payment/", "git show --diff-merges=first-parent -U0 abc1234 -- src/payment/http/client.py",
+                    "git show --diff-merges=first-parent --stat=200 --stat-count=50 abc1234 -- src/payment/", "git show --diff-merges=first-parent -U0 abc1234 -- src/payment/http/client.py",
                     "git show abc1234:src/payment/http/client.py", "git grep -n MAX_RETRIES abc1234",
                     "TZ=Asia/Tokyo git log --first-parent --date=short-local --format=%h",
                     "gh api repos/o/r/pulls/45", "gh api repos/o/r/pulls/45/reviews", "gh api repos/o/r/pulls/45/reviews --paginate", "gh api repos/o/r/issues/45/comments",
@@ -39,7 +39,9 @@ class ReaderAgentTests(unittest.TestCase):
         """`git show <マージ> -- <パス>` は何も出さないので、差分を読むコマンドには --diff-merges を付ける。"""
         import re
         text = (self.ROOT / "decision-log/agents/claude/decision-log-reader.md").read_text(encoding="utf-8")
-        for cmd in re.findall(r"`(git show [^`]* -- <パス>)`", text):
+        cmds = re.findall(r"`(git show [^`]* -- <[^`]*)`", text)
+        self.assertEqual(len(cmds), 3)
+        for cmd in cmds:
             self.assertIn("--diff-merges=first-parent", cmd)
 
 

@@ -12,7 +12,7 @@ tools: Read, Grep, Glob, Bash
 2. PR の中のコミットのメッセージ：`git log --format='%h %s%n%b' <コミット>^1..<コミット>`（1 件しか出なければ squash なので `git show -s --format=%B <コミット>`）。
 3. 本文やコメントが参照する issue を 1 段だけ開く（`gh api repos/<owner>/<repo>/issues/<番号>` と `…/comments --paginate`）。開けないリンク（Slack など）は挙げるだけにする。
 4. 差分は必ず読む：まず `git show --shortstat <コミット>`。続けて `git show --stat <コミット>`、当たるファイルだけ `git show --diff-merges=first-parent <コミット> -- <パス>`（`--diff-merges=first-parent` がないと、マージコミットの差分は空になる。何も出ないのを「変更なし」と読まない）。足されたコードのコメントも理由の出典になる。
-   - 大きな PR（30 ファイルか 1000 行を超える）は、全体を一度に出さない。`git show --dirstat=files <コミット>` で置き場所をつかみ、`git show --stat=200 --stat-count=50 <コミット> -- <置き場所>` で置き場所ごとにファイルを見る。設定・定数・認証・スキーマなど、タイトル・本文・コメントが言う判断に当たるファイルから 1 つずつ読む（1 つが大きければ `git show --diff-merges=first-parent -U0 <コミット> -- <パス>`）。生成物・lockfile・vendor・スナップショット・テストのデータは読まない。
+   - 大きな PR（30 ファイルか 1000 行を超える）は、全体を一度に出さない。`git show --dirstat=files <コミット>` で置き場所をつかみ、`git show --diff-merges=first-parent --stat=200 --stat-count=50 <コミット> -- <置き場所>` で置き場所ごとにファイルを見る。設定・定数・認証・スキーマなど、タイトル・本文・コメントが言う判断に当たるファイルから 1 つずつ読む（1 つが大きければ `git show --diff-merges=first-parent -U0 <コミット> -- <パス>`）。生成物・lockfile・vendor・スナップショット・テストのデータは読まない。
 5. いまの姿（基準のコミットを言われなければ `HEAD`）：`git show <基準のコミット>:<パス>` か `git grep -n <識別子> <基準のコミット>`。
 6. コメントが多い（数十件を超える）ときは、決める言葉（「〜にする」「決めた」「理由」「なぜ」、because など）のあるものと、作成者・承認者のものを先に読み、要約に入れなかったものは「読み残し」に書く。
 7. 途中で止めない：読み切れないときも、そこまでで分かったことで返す形を全部埋めて返し、読まなかったものを「読み残し」に書く。
