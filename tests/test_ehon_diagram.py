@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,36 @@ class ContractTests(unittest.TestCase):
             book.write_text(html[:start] + html[end:], encoding="utf-8")
             r = check_contract(CONTRACT, "--html", book)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+
+
+class SyncTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = pathlib.Path(tmp.name) / "ehon-diagram"
+        shutil.copytree(EHON, self.dir)
+
+    def sync(self, *args):
+        """fonttools を読めない環境をまねて、見本を作り直す。"""
+        blocked = self.dir.parent / "blocked"
+        (blocked / "fontTools").mkdir(parents=True)
+        (blocked / "fontTools" / "__init__.py").write_text("raise ImportError\n", encoding="utf-8")
+        r = subprocess.run([sys.executable, "scripts/sync_examples.py", *args], cwd=self.dir, capture_output=True,
+                           text=True, encoding="utf-8", env={**os.environ, "PYTHONPATH": str(blocked), "PYTHONUTF8": "1"})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return {p.name: (p.read_text(encoding="utf-8"), (EHON / "examples" / p.name).read_text(encoding="utf-8"))
+                for p in sorted((self.dir / "examples").glob("*.html"))}
+
+    def test_sync_without_fonttools_keeps_embedded_fonts(self):
+        for name, (new, old) in self.sync().items():
+            with self.subTest(book=name):
+                self.assertIn("font/woff2", old)
+                self.assertEqual(new, old, "見本が template.html と合っていないか、書体が消えた")
+
+    def test_help_changes_nothing(self):
+        for name, (new, old) in self.sync("--help").items():
+            with self.subTest(book=name):
+                self.assertEqual(new, old)
 
 
 class RenderTests(unittest.TestCase):
