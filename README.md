@@ -24,7 +24,11 @@ cp -R <skills>/decision-log <skills>/change-history .kiro/skills/
 cp <skills>/decision-log/agents/kiro/* <skills>/change-history/agents/kiro/* .kiro/agents/
 ```
 
-この2つは [decision-continuity](https://github.com/MichinaoShimizu/decision-continuity) の v0.14.0（`fb4b40f`）から取り込んだもので、正本はこのリポジトリ。直すときはここを直す。変えたら `python3 -m unittest discover -s tests` で確かめる。
+この2つは [decision-continuity](https://github.com/MichinaoShimizu/decision-continuity) の v0.14.0（`fb4b40f`）から取り込んだもので、正本はこのリポジトリ。直すときはここを直す。
+
+## テスト
+
+変えたら `python3 -m unittest discover -s tests` で確かめる。PR と main への push では、GitHub Actions（[test.yml](.github/workflows/test.yml)）が同じテストを走らせる。ehon-diagram の描画検査は Playwright が要り、手元になければ飛ばす（GitHub Actions では必ず走る）。
 
 ## 外部パッケージ
 
