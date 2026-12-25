@@ -4,16 +4,17 @@
     "name": "MichinaoShimizu",
     "url": "https://github.com/MichinaoShimizu"
   },
-  "description": "文書の図解・要約・試読・原文照合と、リポジトリの履歴の記録のスキル集",
+  "description": "文書の図解・要約・試読・原文照合・案の穴探しと、リポジトリの履歴の記録のスキル集",
   "plugins": [
     {
       "name": "michinao-skills",
-      "description": "文書を絵本の原理で図解する、6項目で要約する、立場の違う読者に試読させる、原文と突き合わせる、決定の理由や変更の履歴を記録する、の6つのスキル",
+      "description": "文書を絵本の原理で図解する、6項目で要約する、立場の違う読者に試読させる、原文と突き合わせる、企画や設計に反対の立場から穴を探す、決定の理由や変更の履歴を記録する、の7つのスキル",
       "source": "./",
       "strict": false,
       "skills": [
         "./change-history",
         "./decision-log",
+        "./devils-advocate",
         "./ehon-diagram",
         "./six-question-summary",
         "./source-check",

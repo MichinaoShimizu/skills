@@ -6,12 +6,13 @@
 | [six-question-summary](six-question-summary/SKILL.md) | 任意の文書を、論文要約の6項目フォーマット（どんなもの？／どこがすごい？／キモ／検証／議論／次に読むもの）に並べ直す。原文にないことを足さない |
 | [trial-reading](trial-reading/SKILL.md) | 文書の変更箇所を、立場の違う読者（主読者・専門家・初学者）に並列で試読させ、誤読・後退・反発を1つの表に統合する |
 | [source-check](source-check/SKILL.md) | 要約・図解・書き直しなどの派生物を原文と突き合わせ、落ちた条件・変わった数値・足された主張を、両方の引用つきの表にする。確かめる候補（片方にしかない数値と、条件の文）を書き出すスクリプト付き（Python 3.10以上。なくても使える） |
+| [devils-advocate](devils-advocate/SKILL.md) | 反対役。企画・設計・方針に、わざと反対の立場から穴を探し、決める前に確かめるべきことを、確かめ方と案を変える目安つきで重い順に出す。文章を貼るだけで使える。決まったことは decision-log に渡せるメモにする |
 | [decision-log](decision-log/SKILL.md) | コードのリポジトリの履歴（PR・issue・レビュー・コミット・コード）から、なぜそうなったか・何が分かっていないかを Decision log に起こす。変える前の照合（`check`）と、人が決めた判断の記録（`record`）もできる。Python 3.10以上と git を使い、`gh` があれば PR の本文も読む |
 | [change-history](change-history/SKILL.md) | GitHub のリポジトリのマージ済み PR と直接のコミットから、月ごとの主な変更の表と年表を作る。複数のリポジトリを1か所にまとめることもできる。Python 3.10以上と git、`gh` が必要 |
 
 ## claude.ai への導入
 
-このリポジトリは、6つのスキルをまとめたプラグインの配布元（マーケットプレイス）になっている（一覧は [marketplace.json](.claude-plugin/marketplace.json)）。
+このリポジトリは、7つのスキルをまとめたプラグインの配布元（マーケットプレイス）になっている（一覧は [marketplace.json](.claude-plugin/marketplace.json)）。
 
 1. ブラウザで claude.ai の[プラグインの画面](https://claude.ai/customize/plugins)を開き、「Add」→「Add marketplace」で `MichinaoShimizu/skills` を入れる。
 2. 一覧に出た `michinao-skills` を追加する。
