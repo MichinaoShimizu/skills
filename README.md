@@ -9,9 +9,22 @@
 | [decision-log](decision-log/SKILL.md) | コードのリポジトリの履歴（PR・issue・レビュー・コミット・コード）から、なぜそうなったか・何が分かっていないかを Decision log に起こす。変える前の照合（`check`）と、人が決めた判断の記録（`record`）もできる。Python 3.10以上と git を使い、`gh` があれば PR の本文も読む |
 | [change-history](change-history/SKILL.md) | GitHub のリポジトリのマージ済み PR と直接のコミットから、月ごとの主な変更の表と年表を作る。複数のリポジトリを1か所にまとめることもできる。Python 3.10以上と git、`gh` が必要 |
 
+## claude.ai への導入
+
+このリポジトリは、6つのスキルをまとめたプラグインの配布元（マーケットプレイス）になっている（一覧は [marketplace.json](.claude-plugin/marketplace.json)）。
+
+1. ブラウザで claude.ai の[プラグインの画面](https://claude.ai/customize/plugins)を開き、「Add」→「Add marketplace」で `MichinaoShimizu/skills` を入れる。
+2. 一覧に出た `michinao-skills` を追加する。
+3. 「Sync automatically」をオンにする。main の変更が自動で届く（オフのときは「Check for updates」で取り込む）。
+4. [設定の Capabilities](https://claude.ai/settings/capabilities) で、コードの実行とファイルの作成がオンになっていることを確かめる。
+
+同じスキルを前に ZIP などで入れていたら、二重にならないよう[スキルの画面](https://claude.ai/customize/skills/yours)で古いほうを消す。decision-log と change-history は対象リポジトリの git と `gh` を使うので、Claude Code 向き。
+
+Claude Code だけに入れるなら、`/plugin marketplace add MichinaoShimizu/skills` と `/plugin install michinao-skills@michinao-skills` を実行する（サブエージェントも入る）。
+
 ## サブエージェントの導入（decision-log・change-history）
 
-スキルのフォルダーを写すだけでも動く。次も写すと、専用のサブエージェントを名前で呼べる。対象リポジトリのルートで実行する（`<skills>` はこのリポジトリの場所）。
+プラグインで入れたときは要らない。スキルのフォルダーを写すだけでも動く。次も写すと、専用のサブエージェントを名前で呼べる。対象リポジトリのルートで実行する（`<skills>` はこのリポジトリの場所）。
 
 ```bash
 # Claude Code

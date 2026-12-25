@@ -48,6 +48,23 @@ def anchors(path):
     return found
 
 
+class MarketplaceTests(unittest.TestCase):
+    """配布の一覧に、スキルとサブエージェントが過不足なく載っているか。"""
+
+    def setUp(self):
+        self.market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        self.plugin, = self.market["plugins"]
+
+    def test_lists_every_skill_and_agent(self):
+        self.assertEqual(self.plugin["skills"], [f"./{p.parent.name}" for p in SKILLS])
+        self.assertEqual(self.plugin["agents"], [f"./{p.relative_to(ROOT).as_posix()}" for p in CLAUDE_AGENTS])
+
+    def test_plugin_name_matches_docs(self):
+        name = self.plugin["name"]
+        self.assertIn(f"`{name}:decision-log-planner`", (ROOT / "decision-log/SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn(f"/plugin install {name}@{self.market['name']}", (ROOT / "README.md").read_text(encoding="utf-8"))
+
+
 class LinkTests(unittest.TestCase):
     def test_relative_links_and_anchors_exist(self):
         for doc in DOCS:
