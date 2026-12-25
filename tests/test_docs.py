@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DOCS = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
+DOCS = sorted(p for p in ROOT.rglob("*.md") if not {".git", "node_modules"} & set(p.parts))
 SKILLS = sorted(ROOT.glob("*/SKILL.md"))
 CLAUDE_AGENTS = sorted(ROOT.glob("*/agents/claude/*.md"))
 KIRO_AGENTS = sorted(ROOT.glob("*/agents/kiro/*.json"))

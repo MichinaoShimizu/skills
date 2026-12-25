@@ -2,7 +2,9 @@
 """examples/order-relay-illust.html を作る。order-relay.html の具体ページ（p3・p8）を絵本モードで描き直した版。
 使い方: python3 scripts/build_example_illust.py  （ehon-diagram/ で実行）
 """
-import re
+import os, re
+
+from embed_fonts import keep_fonts
 
 tpl = open('template.html').read()
 src = open('examples/order-relay.html').read()
@@ -113,5 +115,8 @@ def _hero(m):
     pose = 'il-stand' if 'ghost' in cls else next(POSES, 'il-stand')
     return f'<use class="{cls} il-hero" href="#{pose}" x="{x}" y="{y}" width="{w}" height="{w}"/>'  # 縦長の絵は席の正方形の中央に収まる（席の大きさは変えない）
 out = re.sub(r'<use class="(hero|ext|good|bad|ghost hero)" href="#s-person" x="(\d+)" y="(\d+)" width="(\d+)" height="\4"/>', _hero, out)
-open('examples/order-relay-illust.html', 'w').write(out)
+dst = 'examples/order-relay-illust.html'
+if os.path.exists(dst):
+    out = keep_fonts(open(dst).read(), out)
+open(dst, 'w').write(out)
 print('ok')

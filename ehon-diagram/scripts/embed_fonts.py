@@ -21,6 +21,13 @@ BASE = 'https://raw.githubusercontent.com/google/fonts/main/'
 CACHE = os.path.expanduser(os.environ.get('EHON_FONT_CACHE', '~/.cache/ehon-fonts'))
 BEGIN, END = '<style id="ehon-fonts">', '</style><!-- /ehon-fonts -->'
 
+def keep_fonts(old, new):
+    """作り直した HTML（new）に、前の HTML（old）に埋め込んであった書体を写す。埋め込めない環境で書体を消さないため。"""
+    m = re.search(re.escape(BEGIN) + '.*?' + re.escape(END), old, flags=re.S)
+    if not m or BEGIN in new:
+        return new
+    return new.replace('</head>', m.group(0) + '\n</head>', 1)
+
 def fetch(path):
     os.makedirs(CACHE, exist_ok=True)
     dst = os.path.join(CACHE, os.path.basename(path))
@@ -45,7 +52,7 @@ def main(path):
         from fontTools import subset
         import brotli  # noqa: F401  woff2 に要る
     except ImportError:
-        print('fonttools / brotli がないので埋め込まない（pip install fonttools brotli）。端末のフォントで表示される')
+        print('fonttools / brotli がないので埋め込まない（pip install fonttools brotli）。前に埋め込んだ書体があればそのまま残る')
         return 0
     html = open(path, encoding='utf-8').read()
     text = chars_of(html)
@@ -55,7 +62,7 @@ def main(path):
         try:
             ttf = fetch(src)
         except Exception as e:  # ネットワークがないときは埋め込まない
-            print(f'{os.path.basename(src)} を取得できない（{e}）。埋め込まずに終わる')
+            print(f'{os.path.basename(src)} を取得できない（{e}）。新しく埋め込まずに終わる（前に埋め込んだ書体があればそのまま残る）')
             return 0
         opts = subset.Options(); opts.flavor = 'woff2'; opts.layout_features = ['palt', 'kern', 'vert', 'liga']; opts.name_IDs = ['*']
         opts.notdef_outline = True; opts.hinting = False
