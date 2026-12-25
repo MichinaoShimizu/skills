@@ -4,13 +4,13 @@
   build_history.py <フォルダー> [--branch main] [--depth 2] [--since YYYY-MM] [--until YYYY-MM]   GitHub から取り、書き出す
   build_history.py <フォルダー> --check                                                         最新か確かめる（古ければ終了コード 1）
   build_history.py <フォルダー> --list YYYY-MM                                                  その月の全変更を出す（書かない）
-  build_history.py <フォルダー> --show <コミット>                                               変えたファイルを出す（書かない）
+  build_history.py <フォルダー> --show '#12'（かコミット）                                         変えたファイルを出す（書かない）
 
 どれも --repo <クローン> で、いまのディレクトリでないリポジトリを読める（複数のリポジトリをまとめる build_many.py が使う）。
 
 変更は 2 つ。GitHub でそのブランチにマージされた PR（日付はマージの日、Author は PR の作成者、gh api で取る）と、
 PR を通さずにそのブランチへ入ったコミット（手元の git の --first-parent。Author は GitHub のコミットのアカウント）。
-gh が要る。書き出すときだけ GitHub に問い合わせ、取ったものは .git/decision-continuity-prs.json に覚えておく
+gh が要る。GraphQL を使えない環境（クラウド版の Claude Code など）では、REST で 1 件ずつ聞く。書き出すときだけ GitHub に問い合わせ、取ったものは .git/decision-continuity-prs.json に覚えておく
 （--check・--list・--show は問い合わせず、覚えておいた分を使う）。
 読むブランチは推測しない。--branch を言わなければ、GitHub のデフォルトブランチだけを読む。
 
@@ -92,13 +92,16 @@ def git(*args, tz=None):
     return out.stdout
 
 
-def gh(*args):
-    """gh api の GET（GraphQL は問い合わせだけ）。gh がないか失敗したら、理由を出して止まる（change-history は gh が要る）。"""
+def gh(*args, refused_ok=False):
+    """gh api の GET（GraphQL は問い合わせだけ）。gh がないか失敗したら、理由を出して止まる（change-history は gh が要る）。
+    refused_ok なら、使えないと断られたとき（HTTP 403・404・405）だけ、止まらずに None を返す。"""
     try:
         out = subprocess.run(["gh", "api", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     except FileNotFoundError:
         sys.exit("change-history は gh が要る（GitHub の PR から作る）。gh を入れ、gh auth login する")
     if out.returncode != 0:
+        if refused_ok and re.search(r"HTTP 40[345]\b", out.stderr):
+            return None
         sys.exit(f"gh api {args[0]} が失敗した: {out.stderr.strip()}")
     return json.loads(out.stdout or "null")
 
@@ -165,9 +168,20 @@ def fetch_prs(slug, base, known):
         page += 1
 
 
+def fetch_commits_rest(slug, shas, base):
+    """fetch_commits と同じものを、REST で 1 件ずつ聞く（1 コミットに 2 回問い合わせる）。"""
+    found = {}
+    for sha in shas:
+        author = (gh(f"repos/{slug}/commits/{sha}") or {}).get("author") or {}
+        prs = [p for p in gh(f"repos/{slug}/commits/{sha}/pulls?per_page=100") or []
+               if p.get("merged_at") and (p.get("base") or {}).get("ref") == base]
+        found[sha] = [author.get("login") or "", str(prs[0]["number"]) if prs else ""]
+    return found
+
+
 def fetch_commits(slug, shas, base):
     """コミットの ハッシュ → [GitHub のアカウント, そのコミットを入れた base への PR の番号（なければ ""）]。
-    Rebase and merge の PR のコミットは、その PR に結びつく。GraphQL で BATCH 件ずつ聞く。"""
+    Rebase and merge の PR のコミットは、その PR に結びつく。GraphQL で BATCH 件ずつ聞き、断られたら REST に切り替える。"""
     owner, name = slug.split("/", 1)
     found = {}
     for start in range(0, len(shas), BATCH):
@@ -175,7 +189,11 @@ def fetch_commits(slug, shas, base):
         fields = "".join(f' c{i}: object(oid: "{sha}") {{ ... on Commit {{ author {{ user {{ login }} }} '
                          f'associatedPullRequests(first: 10) {{ nodes {{ number mergedAt baseRefName }} }} }} }}'
                          for i, sha in enumerate(part))
-        data = gh("graphql", "-f", f'query=query {{ repository(owner: "{owner}", name: "{name}") {{{fields} }} }}')
+        data = gh("graphql", "-f", f'query=query {{ repository(owner: "{owner}", name: "{name}") {{{fields} }} }}', refused_ok=True)
+        if data is None:
+            print(f"GraphQL を使えないので、REST で {len(shas) - start} 件のコミットを 1 件ずつ聞く", file=sys.stderr)
+            found.update(fetch_commits_rest(slug, shas[start:], base))
+            return found
         repo = ((data or {}).get("data") or {}).get("repository") or {}
         for i, sha in enumerate(part):
             node = repo.get(f"c{i}") or {}
@@ -219,7 +237,7 @@ def local_date(stamp, tz):
 
 def changes(cache, branches, tz, online, slug):
     """読むブランチの変更を、古い順に返す。PR は GitHub の、直接のコミットは手元の git の --first-parent のもの。"""
-    items = {}
+    items, done = {}, dict(cache["prs"])
     for base, ref in branches:
         if online:
             cache["prs"][base] = fetch_prs(slug, base, cache["prs"].get(base, {}))
@@ -232,8 +250,9 @@ def changes(cache, branches, tz, online, slug):
         # PR を入れたコミットでも、件名の (#12) が base の PR でもないもの。Rebase and merge のコミットもここに入る
         rest = [c for c in log if c[0] not in merged and not (SQUASH_RE.match(c[4]) and SQUASH_RE.match(c[4]).group(2) in prs)]
         unknown = [c[0] for c in rest if c[0] not in cache["commits"]]
-        if online and unknown:
-            cache["commits"].update(fetch_commits(slug, unknown, base))
+        for start in range(0, len(unknown) if online else 0, BATCH):
+            cache["commits"].update(fetch_commits(slug, unknown[start:start + BATCH], base))
+            save_cache(dict(cache, prs=done))  # 途中で止まっても、聞いたコミットは次に聞き直さない（PR は全部そろってから覚える）
         for sha, parents, date, at, subject, files in log:
             squash = SQUASH_RE.match(subject)
             pr = merged.get(sha) or (squash.group(2) if squash and squash.group(2) in prs else None) \
@@ -245,6 +264,15 @@ def changes(cache, branches, tz, online, slug):
                 items[sha] = dict(pr=None, sha=sha, date=date, at=moment(at), title=mark(subject, len(parents) > 1),
                                   author=f"@{login}" if login else UNKNOWN, files=files)
     return sorted(items.values(), key=lambda i: i["at"])
+
+
+def pr_commits(slug, number):
+    """覚えておいた分から、PR を入れたコミットを古い順に返す（Rebase and merge なら全部）。なければ止まる。"""
+    cache = load_cache(slug)
+    pr = next((prs[number] for prs in cache["prs"].values() if prs.get(number)), None)
+    if not pr:
+        sys.exit(f"#{number} は、覚えておいた PR にない。先に build_history.py <フォルダー> を回す")
+    return [sha for sha, (_, n) in cache["commits"].items() if n == number and sha != pr[2]] + [pr[2]]
 
 
 def key(item):
@@ -492,7 +520,7 @@ def main():
     p.add_argument("--tz", default="Asia/Tokyo", help="日付の時間帯（既定 Asia/Tokyo）")
     p.add_argument("--check", action="store_true", help="書かずに、最新かを確かめる（GitHub に問い合わせない）")
     p.add_argument("--list", metavar="YYYY-MM", help="書かずに、その月の全変更を出す（GitHub に問い合わせない）")
-    p.add_argument("--show", metavar="コミット", help="書かずに、そのコミットの件名・本文と変えたファイルを出す（人の名前は出さない）")
+    p.add_argument("--show", metavar="'#12' かコミット", help="書かずに、その PR かコミットの件名・本文と変えたファイルを出す（人の名前は出さない）")
     p.add_argument("--repo", type=pathlib.Path, help="読むリポジトリ（既定はいまのディレクトリ）")
     p.add_argument("--github-repo", metavar="OWNER/REPO", help="GitHub のリポジトリ（既定は origin の URL から）")
     args = p.parse_args()
@@ -503,7 +531,13 @@ def main():
         REPO = args.repo
     if args.show:
         # git show --stat と同じ中身。author の名前とメールは出さない。マージは 1 つ目の親との差分
-        print(git("show", "--stat", "--diff-merges=first-parent", "--date=short", "--format=%h %cd %s%n%n%b", args.show), end="")
+        shas = [args.show]
+        if re.fullmatch(r"#\d+", args.show):
+            slug = args.github_repo or github_repo()
+            if not slug:
+                p.error("origin が GitHub でない。--github-repo OWNER/REPO で言う")
+            shas = pr_commits(slug, args.show[1:])
+        print(git("show", "--stat", "--diff-merges=first-parent", "--date=short", "--format=%h %cd %s%n%n%b", *shas), end="")
         return 0
     for flag, value in (("--since", args.since), ("--until", args.until), ("--list", args.list)):
         if value and not MONTH_RE.match(value):
