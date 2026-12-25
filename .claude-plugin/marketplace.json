@@ -1,0 +1,29 @@
+{
+  "name": "michinao-skills",
+  "owner": {
+    "name": "MichinaoShimizu",
+    "url": "https://github.com/MichinaoShimizu"
+  },
+  "description": "文書の図解・要約・試読・原文照合と、リポジトリの履歴の記録のスキル集",
+  "plugins": [
+    {
+      "name": "michinao-skills",
+      "description": "文書を絵本の原理で図解する、6項目で要約する、立場の違う読者に試読させる、原文と突き合わせる、決定の理由や変更の履歴を記録する、の6つのスキル",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./change-history",
+        "./decision-log",
+        "./ehon-diagram",
+        "./six-question-summary",
+        "./source-check",
+        "./trial-reading"
+      ],
+      "agents": [
+        "./change-history/agents/claude/change-history-writer.md",
+        "./decision-log/agents/claude/decision-log-planner.md",
+        "./decision-log/agents/claude/decision-log-reader.md"
+      ]
+    }
+  ]
+}
