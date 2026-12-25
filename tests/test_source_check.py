@@ -37,6 +37,11 @@ class ExtractTests(unittest.TestCase):
         self.assertIn("（0件）", added)
         self.assertIn("（0件）", missing)  # 「2.」は箇条書きの番号
 
+    def test_scaled_numbers_match_plain_ones(self):
+        added = self.extract("手数料は1.2千円。会費は5万円、別の会費は50,000円。")[0]
+        self.assertNotIn("1200円", added)
+        self.assertEqual(added.count("`50000円`"), 1)
+
     def test_only_scope_sentences_are_listed(self):
         scope = self.extract("返品できる。")[2]
         self.assertIn("L2：返品は購入から14日以内に限り受け付ける。", scope)

@@ -442,6 +442,62 @@ class BuildHistoryTests(unittest.TestCase):
         self.assertIn("src/auth/session.py", shown)
         self.assertNotIn("Real Name", shown)
 
+    def test_show_takes_a_pr_number(self):
+        self.run_script()
+        self.calls()
+        shown = self.run_script("--show", "#3").stdout  # マージコミットの PR
+        self.assertIn("src/payment/client.py", shown)
+        self.assertIn("docs/retry.md", shown)
+        self.assertNotIn("Real Name", shown)
+        self.assertEqual(self.calls(), [])
+        missing = self.run_script("--show", "#99")
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("#99 は、覚えておいた PR にない", missing.stderr)
+
+    def rebase_pr(self):
+        """PR #5 を Rebase and merge で入れる（2 コミット）。"""
+        for name, day in (("one", "10"), ("two", "11")):
+            self.commit(f"src/{name}.py", "1", f"Add {name}", f"2025-02-{day}T00:00:00Z")
+            self.gh["commits"][self.head()] = ["erin", "5", "main"]
+        self.register(5, "erin", "2025-02-11T00:00:00Z", "Add both", "main")
+
+    def test_show_a_rebased_pr_shows_every_commit(self):
+        self.rebase_pr()
+        self.run_script()
+        shown = self.run_script("--show", "#5").stdout
+        self.assertLess(shown.index("src/one.py"), shown.index("src/two.py"))
+
+    def test_rest_is_used_when_graphql_is_refused(self):
+        self.rebase_pr()
+        with_graphql = (self.run_script(), self.listing("2025-01"), self.listing("2025-02"))[1:]
+        cache = self.repo / self.git("rev-parse", "--git-common-dir").strip() / "decision-continuity-prs.json"
+        cache.unlink()
+        self.gh["no_graphql"] = True
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("REST", result.stderr)
+        self.assertEqual((self.listing("2025-01"), self.listing("2025-02")), with_graphql)
+        self.assertIn("@carol", with_graphql[0])
+
+    def test_graphql_failures_other_than_refusal_stop(self):
+        self.gh["fail"] = True
+        self.assertEqual(self.run_script().returncode, 1)
+
+    def test_commits_already_asked_are_kept_when_stopped(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("build_history", SCRIPT)
+        batch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(batch)
+        for n in range(batch.BATCH + 1):
+            self.commit("src/n.py", str(n), f"Step {n}", "2025-03-01T00:00:00Z", login="carol")
+        self.gh.update(no_graphql=True, fail_after=batch.BATCH * 2)  # 1 回分（1 コミットに 2 回）だけ通す
+        self.assertEqual(self.run_script().returncode, 1)
+        self.assertEqual(self.run_script("--list", "2025-03").returncode, 2)  # 半端なまま使わない
+        self.calls()
+        self.gh["fail_after"] = None
+        self.assertEqual(self.run_script().returncode, 0)
+        self.assertLess(sum("/commits/" in c for c in self.calls()), 10)
+
     def test_empty_repository(self):
         with tempfile.TemporaryDirectory() as empty:
             subprocess.run(["git", "init", "-q", empty], check=True)
@@ -459,6 +515,7 @@ class WriterAgentTests(unittest.TestCase):
         for cmd in ("python3 .kiro/skills/change-history/scripts/build_history.py docs/change-history --list 2025-02",
                     "python3 .kiro/skills/change-history/scripts/build_history.py docs/change-history --list 2025-02 --branch main",
                     "python3 .kiro/skills/change-history/scripts/build_history.py docs/change-history --show abc1234",
+                    "python3 .kiro/skills/change-history/scripts/build_history.py docs/change-history --show '#12'",
                     "python3 .kiro/skills/change-history/scripts/build_history.py docs/change-history/o/r --list 2025-02"
                     " --repo .cache/change-history/o/r --github-repo o/r --branch main",
                     "git show --stat abc1234"):

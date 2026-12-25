@@ -20,12 +20,12 @@ class ReaderAgentTests(unittest.TestCase):
         allowed = [re.compile(p) for p in kiro["toolsSettings"]["shell"]["allowedCommands"]]
         for cmd in ("gh pr view 101 --json number,title,body,author,createdAt,mergedAt,mergedBy,url,reviews,comments",
                     "gh api repos/o/r/pulls/45/comments --paginate", "gh api repos/o/r/issues/42/comments --paginate",
-                    "git show --stat abc1234", "git show abc1234 -- src/payment/http/client.py",
+                    "git show --stat abc1234", "git show --diff-merges=first-parent abc1234 -- src/payment/http/client.py",
                     "git show --shortstat abc1234", "git show --dirstat=files abc1234",
-                    "git show --stat=200 --stat-count=50 abc1234 -- src/payment/", "git show -U0 abc1234 -- src/payment/http/client.py",
+                    "git show --diff-merges=first-parent --stat=200 --stat-count=50 abc1234 -- src/payment/", "git show --diff-merges=first-parent -U0 abc1234 -- src/payment/http/client.py",
                     "git show abc1234:src/payment/http/client.py", "git grep -n MAX_RETRIES abc1234",
                     "TZ=Asia/Tokyo git log --first-parent --date=short-local --format=%h",
-                    "gh api repos/o/r/pulls/45", "gh api repos/o/r/pulls/45/reviews", "gh api repos/o/r/issues/45/comments",
+                    "gh api repos/o/r/pulls/45", "gh api repos/o/r/pulls/45/reviews", "gh api repos/o/r/pulls/45/reviews --paginate", "gh api repos/o/r/issues/45/comments",
                     "gh api repos/o/r/pulls/45/comments", "gh api repos/o/r/issues/42", "gh api repos/o/r/issues/42/comments",
                     "git log --format='%h %s%n%b' abc1234^1..abc1234", "git show -s --format=%B abc1234"):
             self.assertTrue(any(p.fullmatch(cmd) for p in allowed), cmd)
@@ -35,18 +35,28 @@ class ReaderAgentTests(unittest.TestCase):
             self.assertRegex(glob, r"^(TZ=Asia/Tokyo )?(git (show|log|grep|rev-parse)|gh pr view) \*$")
 
 
+    def test_merge_commit_diffs_are_read_against_the_first_parent(self):
+        """`git show <マージ> -- <パス>` は何も出さないので、差分を読むコマンドには --diff-merges を付ける。"""
+        import re
+        text = (self.ROOT / "decision-log/agents/claude/decision-log-reader.md").read_text(encoding="utf-8")
+        cmds = re.findall(r"`(git show [^`]* -- <[^`]*)`", text)
+        self.assertEqual(len(cmds), 3)
+        for cmd in cmds:
+            self.assertIn("--diff-merges=first-parent", cmd)
+
+
 class PlannerAgentTests(unittest.TestCase):
     """decision-log-planner に固有の検査。メインの会話でコマンドを回さずに済むよう、手順 0〜1 のコマンドが確認なしで通るか。"""
     ROOT = pathlib.Path(__file__).resolve().parents[1]
     COMMANDS = ("git remote get-url origin", "git rev-parse HEAD", "git rev-parse --is-shallow-repository",
                 "git rev-parse --abbrev-ref origin/HEAD",
                 "TZ=Asia/Tokyo git log --first-parent --date=short-local --format='@@ %h %ad %s' --name-only -- src/payment/",
-                "git log --first-parent --merges --format='@@ %h %b'",
+                "git log --first-parent --merges --format='@@ %h %s%n%b' origin/main",
                 "git log --first-parent -i -G 'timeout|retr(y|ies)|limit' --format='%h' -- . ':(exclude)*lock*' ':(exclude)*.snap'",
-                "git log --first-parent -G '^[A-Z][A-Z0-9_]{2,} *[:=]' --format='%h' -- .",
+                "git log --first-parent -G '^(export )?(const )?[A-Z][A-Z0-9_]{2,} *[:=]' --format='%h' origin/main -- .",
                 "git log --first-parent --format='%h' -- '*.yml' '*.yaml' ':(exclude)*lock*'",
                 "git log --first-parent --shortstat --format='@@ %h' origin/main",
-                "git log --first-parent --format='@@ %h %s%n%b' abc1234^1..abc1234^2",
+                "git log --first-parent --format='@@ %h %s%n%b' abc1234^1..abc1234^2", "git log --format='%s' abc1234^1..abc1234^2",
                 "git show --stat abc1234")
 
     def test_skill_calls_the_planner_by_name(self):

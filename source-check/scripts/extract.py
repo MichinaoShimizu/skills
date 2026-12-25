@@ -3,23 +3,25 @@
 
 使い方: python3 extract.py <原文> <派生物>
   - 読めるのはテキスト・Markdown・HTML（HTML はタグ・スクリプト・スタイルを除いて読む）。
-  - 出すのは確かめる候補で、誤りの判定ではない。漢数字（三割）と、言い換えた数（3%→100件に3件）の対応は見ない。
+  - 出すのは確かめる候補で、誤りの判定ではない。漢数字（三割）、2 つに分かれた数（3万5千）、言い換えた数（3%→100件に3件）の対応は見ない。
   - 全角・半角はそろえて出す。引用するときは、行番号の場所から元の字のまま写す。
   - 終了コード: 候補の有無によらず 0。読めなければ 2。
 """
 import argparse
+import decimal
 import html.parser
 import pathlib
 import re
 import sys
 import unicodedata
 
-UNITS = (r"%|パーセント|ポイント|年度|年|[かヶカケ]月|月|週間|週|営業日|日間|日|時間|時|分|秒|件|人|名|社|回|倍|割|円|万|億|千|個|本|冊|台|枚|"
+UNITS = (r"%|パーセント|ポイント|年度|年|[かヶカケ]月|月|週間|週|営業日|日間|日|時間|時|分|秒|件|人|名|社|回|倍|割|円|個|本|冊|台|枚|"
          r"ページ|字|行|歳|ms|KB|MB|GB|TB|kg|km|cm|mm")
-NUMBER = re.compile(rf"(?<![A-Za-z0-9_])((?:\d{{1,3}}(?:,\d{{3}})+(?!\d)|\d+)(?:\.\d+)*)\s*({UNITS})?")
+NUMBER = re.compile(rf"(?<![A-Za-z0-9_])((?:\d{{1,3}}(?:,\d{{3}})+(?!\d)|\d+)(?:\.\d+)*)\s*([千万億](?!\d))?\s*({UNITS})?")
+SCALE = {"千": 10**3, "万": 10**4, "億": 10**8}
 SCOPE = re.compile(
     r"だけ|のみ|に限|限り|限定|場合|とき|際は|必ず|しなければ|てはならない|ない|ません|せず|禁止|不可|以外|除[くきい]|かつ|または|もしくは|"
-    r"いずれか|すべて|全て|以上|以下|未満|超え|超える|以内|まで|ただし|原則|例外|可能性|おそれ|とは限ら|推定|"
+    r"いずれか|すべて|全て|以上|以下|未満|超え|超える|以内|まで|ただし|対象外|必要なら|必要に応じ|原則|例外|可能性|おそれ|とは限ら|推定|"
     r"\b(?:only|unless|must|not|never|except|if|when|at least|at most|up to|may|might|should|all|any)\b", re.I)
 
 
@@ -69,7 +71,10 @@ def numbers(sents):
     for no, s in sents:
         body = re.sub(r"^(?:#+\s*)?(?:[-*]\s+)?\d+[.)]\s+", "", s)  # 箇条書きの番号は数値に数えない
         for m in NUMBER.finditer(body):
-            found.setdefault(m.group(1).replace(",", "") + (m.group(2) or ""), (no, s))
+            value = m.group(1).replace(",", "")
+            if m.group(2) and value.count(".") < 2:  # 5千円 と 5,000円 を同じ数にそろえる
+                value = format((decimal.Decimal(value) * SCALE[m.group(2)]).normalize(), "f")
+            found.setdefault(value + (m.group(3) or ""), (no, s))
     return found
 
 
@@ -97,4 +102,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+        sys.stdout.flush()
+    except BrokenPipeError:  # 読む側が途中でやめた（head など）。黙って終える
+        sys.stderr.close()
+        sys.exit(0)
